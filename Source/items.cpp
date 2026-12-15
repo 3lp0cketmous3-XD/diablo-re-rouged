@@ -4251,17 +4251,17 @@ void DrawUniqueInfo(const Surface &out)
 
 void PrintItemDetails(const Item &item)
 {
-	if (item._iSoulboundOwner != -1) {
-		AddPanelString("Soulbound", UiFlags::ColorGold);
-	}
-	if (item._iTemperLevel > 0) {
-		AddPanelString(fmt::format("Tempered: +{}", item._iTemperLevel), UiFlags::ColorBlue);
-	}
-	if (item._iCorruption != CorruptionType::None) {
-		AddPanelString("CORRUPTED: Chaotic Instability", UiFlags::ColorRed);
-	}
 	if (HeadlessMode)
 		return;
+	if (item._iSoulboundOwner != -1) {
+		AddItemInfoBoxString(_("Soulbound"));
+	}
+	if (item._iTemperLevel > 0) {
+		AddItemInfoBoxString(FormatRuntime(_("Tempered: +{:d}"), item._iTemperLevel));
+	}
+	if (item._iCorruption != CorruptionType::None) {
+		AddItemInfoBoxString(_("CORRUPTED: Chaotic Instability"));
+	}
 
 	if (item._iClass == ICLASS_WEAPON) {
 		if (item._iMinDam == item._iMaxDam) {
