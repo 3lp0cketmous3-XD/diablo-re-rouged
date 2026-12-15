@@ -65,7 +65,7 @@ Point PickPerimeterSpawnTile(Point center, int radius)
 		}
 		Point candidate = { center.x + dx, center.y + dy };
 		if (InDungeonBounds(candidate) && dPiece[candidate.x][candidate.y] != 0
-		    && !TileHasAny(dPiece[candidate.x][candidate.y], TileProperties::Solid)
+		    && !TileHasAny(candidate, TileProperties::Solid)
 		    && dMonster[candidate.x][candidate.y] == 0 && dPlayer[candidate.x][candidate.y] == 0) {
 			return candidate;
 		}
