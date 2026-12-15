@@ -267,15 +267,15 @@ void TriggerChaoticCorruptionProc(int playerId, CorruptionType type, bool isSpel
 
 	case CorruptionType::BloodPact:
 		if (GenerateRnd(100) < 15) {
-			int hpDrain = std::max<int>(1, player._pHitPoints / 20);
-			player._pHitPoints = std::max<int>(1, player._pHitPoints - hpDrain);
+			Fixed26_6 hpDrain = std::max(Fixed26_6::fromInt(1), player._pHitPoints / 20);
+			player._pHitPoints = std::max(Fixed26_6::fromInt(1), player._pHitPoints - hpDrain);
 			AddMissile(pos, pos, Direction::South, MissileID::Nova, TARGET_MONSTERS, playerId, 0, 12);
 		}
 		break;
 
 	case CorruptionType::ManaVolatility:
 		if (isSpellCast && GenerateRnd(100) < 15) {
-			player._pMana = std::max<int>(0, player._pMana - (player._pMaxMana / 10));
+			player._pMana = std::max(Fixed26_6::fromInt(0), player._pMana - (player._pMaxMana / 10));
 			AddMissile(pos, pos, Direction::South, MissileID::Nova, TARGET_BOTH, playerId, 0, 15);
 		}
 		break;
@@ -407,7 +407,7 @@ bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string 
 
 	switch (infusionChoice % 4) {
 	case 0: // Vampiric
-		item._iFlags |= ItemSpecialEffect::LifeSteal;
+		item._iFlags |= ItemSpecialEffect::StealLife5;
 		outMessage = "Infused: Vampiric Life Steal!";
 		break;
 	case 1: // Arcane Conduit
