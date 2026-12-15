@@ -5,6 +5,7 @@
 #include "utils/language.h"
 #include "control/control_chat.hpp"
 #include "engine/random.hpp"
+#include "cursor.h"
 #include "inv.h"
 #include "items.h"
 #include "missiles.h"
@@ -149,17 +150,21 @@ void GiveSurvivalStarterKit(Player &player)
 		if (player.InvList[i].IDidx == IDI_FUNGALTM)
 			hasAnvil = true;
 	}
-	if (!hasWarScroll) {
-		Item scroll {};
-		InitializeItem(scroll, IDI_MAPOFDOOM);
-		scroll._iIdentified = true;
-		AutoPlaceItemInInventory(player, scroll, false);
-	}
-	if (!hasAnvil) {
-		Item anvil {};
-		InitializeItem(anvil, IDI_FUNGALTM);
-		anvil._iIdentified = true;
-		AutoPlaceItemInInventory(player, anvil, false);
+	if (!hasWarScroll || !hasAnvil) {
+		InitCursor();
+		if (!hasWarScroll) {
+			Item scroll {};
+			InitializeItem(scroll, IDI_MAPOFDOOM);
+			scroll._iIdentified = true;
+			AutoPlaceItemInInventory(player, scroll, false);
+		}
+		if (!hasAnvil) {
+			Item anvil {};
+			InitializeItem(anvil, IDI_FUNGALTM);
+			anvil._iIdentified = true;
+			AutoPlaceItemInInventory(player, anvil, false);
+		}
+		FreeCursor();
 	}
 }
 

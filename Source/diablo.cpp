@@ -3245,6 +3245,7 @@ std::expected<void, std::string> LoadGameLevelDungeon(bool firstflag, lvl_entry 
 
 		RETURN_IF_ERROR(InitMonsters());
 		InitItems();
+	EnsureSurvivalStarterKit(MyPlayerId);
 		CreateThemeRooms();
 
 		IncProgress();
@@ -3340,6 +3341,7 @@ std::expected<void, std::string> LoadGameLevelTown(bool firstflag, lvl_entry lvl
 	InitStash();
 	InitVisualStore();
 	InitItems();
+	EnsureSurvivalStarterKit(MyPlayerId);
 	InitMissiles();
 
 	IncProgress();
@@ -3393,6 +3395,7 @@ std::expected<void, std::string> LoadGameLevelSetLevel(bool firstflag, lvl_entry
 
 	if (firstflag || lvldir == ENTRY_LOAD || !myPlayer._pSLvlVisited[setlvlnum] || gbIsMultiplayer) {
 		InitItems();
+	EnsureSurvivalStarterKit(MyPlayerId);
 		SavePreLighting();
 	} else {
 		RETURN_IF_ERROR(LoadLevel());
