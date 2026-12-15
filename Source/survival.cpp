@@ -388,7 +388,7 @@ bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage)
 	} else if (item._iClass == ICLASS_ARMOR) {
 		affixType = (item._itype == ItemType::Shield) ? AffixItemType::Shield : AffixItemType::Armor;
 	}
-	GetItemPower(player, item, power, power + 10, affixType, true);
+	RerollItemPower(player, item, power, power + 10, affixType, true);
 	outMessage = "Affixes Rerolled (Soulbound)!";
 	return true;
 }

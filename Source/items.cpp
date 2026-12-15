@@ -4249,6 +4249,11 @@ void DrawUniqueInfo(const Surface &out)
 	}
 }
 
+void RerollItemPower(const Player &player, Item &item, int minlvl, int maxlvl, AffixItemType flgs, bool onlygood)
+{
+	GetItemPower(player, item, minlvl, maxlvl, flgs, onlygood);
+}
+
 void PrintItemDetails(const Item &item)
 {
 	if (HeadlessMode)
