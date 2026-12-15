@@ -1,6 +1,7 @@
 name: Linux x64 SDL1
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master

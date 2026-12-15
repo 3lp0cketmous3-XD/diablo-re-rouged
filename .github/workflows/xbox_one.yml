@@ -1,6 +1,7 @@
 name: Xbox One / Series
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master

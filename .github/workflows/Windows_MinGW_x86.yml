@@ -1,6 +1,7 @@
 name: Windows MinGW x86
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master

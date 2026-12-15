@@ -1,6 +1,7 @@
 name: PS5 (ps5-payload-dev)
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master
