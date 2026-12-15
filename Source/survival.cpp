@@ -46,6 +46,15 @@ int CountAliveMonsters()
 	return alive;
 }
 
+int GetLoadedMonsterTypeCount()
+{
+	int count = 0;
+	while (count < static_cast<int>(MaxLvlMTypes) && LevelMonsterTypes[count].type != MT_INVALID) {
+		count++;
+	}
+	return count;
+}
+
 Point PickPerimeterSpawnTile(Point center, int radius)
 {
 	for (int attempt = 0; attempt < 25; attempt++) {
@@ -55,7 +64,9 @@ Point PickPerimeterSpawnTile(Point center, int radius)
 			dx = (dx >= 0) ? radius : -radius;
 		}
 		Point candidate = { center.x + dx, center.y + dy };
-		if (InDungeonBounds(candidate) && !SolidLoc(candidate) && dMonster[candidate.x][candidate.y] == 0) {
+		if (InDungeonBounds(candidate) && dPiece[candidate.x][candidate.y] != 0
+		    && !nSolidTable[dPiece[candidate.x][candidate.y]]
+		    && dMonster[candidate.x][candidate.y] == 0 && dPlayer[candidate.x][candidate.y] == 0) {
 			return candidate;
 		}
 	}
@@ -64,10 +75,11 @@ Point PickPerimeterSpawnTile(Point center, int radius)
 
 size_t PickWaveMonsterTypeIndex(int wave)
 {
-	if (nummtypes <= 0)
+	int typeCount = GetLoadedMonsterTypeCount();
+	if (typeCount <= 0)
 		return 0;
 	// Scales smoothly across available dungeon monster types on the floor
-	int maxIdx = std::min<int>(nummtypes - 1, 1 + (wave / 2));
+	int maxIdx = std::min<int>(typeCount - 1, 1 + (wave / 2));
 	return static_cast<size_t>(GenerateRnd(maxIdx + 1));
 }
 
@@ -86,7 +98,7 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 		size_t typeIdx = PickWaveMonsterTypeIndex(wave);
 		Monster *mon = AddMonster(pos, Direction::South, typeIdx, true);
 		if (mon != nullptr) {
-			int baseHp = std::max<int>(10, mon->maxHitPoints.floor());
+			int baseHp = std::max<int>(10, mon->maxHitPoints.whole());
 			mon->maxHitPoints = Fixed26_6::fromInt(static_cast<int>(baseHp * hpScale));
 			mon->hitPoints = mon->maxHitPoints;
 			mon->minDamage = static_cast<uint8_t>(std::min(250, static_cast<int>(mon->minDamage * dmgScale) + 1));
@@ -96,13 +108,14 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 
 	if (spawnBoss && CountAliveMonsters() < static_cast<int>(MaxMonsters) - 1) {
 		Point bossPos = PickPerimeterSpawnTile(gSurvival.arenaCenter, 12);
-		size_t bossTypeIdx = (nummtypes > 0) ? static_cast<size_t>(nummtypes - 1) : 0;
+		int typeCount = GetLoadedMonsterTypeCount();
+		size_t bossTypeIdx = (typeCount > 0) ? static_cast<size_t>(typeCount - 1) : 0;
 		Monster *boss = AddMonster(bossPos, Direction::South, bossTypeIdx, true);
 		if (boss != nullptr) {
-			int baseHp = std::max<int>(50, boss->maxHitPoints.floor());
+			int baseHp = std::max<int>(50, boss->maxHitPoints.whole());
 			boss->maxHitPoints = Fixed26_6::fromInt(static_cast<int>(baseHp * hpScale * 3.0f));
 			boss->hitPoints = boss->maxHitPoints;
-			boss->uniqueType = UniqueMonsterType::Gharbad;
+			boss->uniqueType = UniqueMonsterType::Garbud;
 		}
 	}
 }
@@ -113,7 +126,7 @@ void SpawnEndOfRoundRelicFountain(int wave)
 	for (int p = 0; p < players; p++) {
 		Point dropPos = { gSurvival.arenaCenter.x + (p - 1), gSurvival.arenaCenter.y + 2 };
 		SpawnRewardItem(IDI_GOLD, dropPos, true);
-		if (Monsters[0].hitPoints.floor() >= 0) {
+		if (Monsters[0].hitPoints.whole() >= 0) {
 			SpawnItem(Monsters[0], dropPos, true, true);
 		}
 	}
