@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <string>
-#include <fmt/format.h>
+#include "utils/language.h"
 #include "control/control_chat.hpp"
 #include "engine/random.hpp"
 #include "inv.h"
@@ -333,7 +333,7 @@ bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage)
 	}
 	int cost = GetForgeEssenceCost(item);
 	if (player.soulEssence < cost) {
-		outMessage = fmt::format("Need {} Soul Essence!", cost);
+		outMessage = FormatRuntime("Need {:d} Soul Essence!", cost);
 		return false;
 	}
 
@@ -358,9 +358,9 @@ bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage)
 			item._iPLFR = -std::abs(item._iPLFR == 0 ? 25 : item._iPLFR);
 			item._iPLDam += 35; // Supercharged damage in exchange for negative fire resist
 		}
-		outMessage = fmt::format("OVERCHARGED +{} — CORRUPTED!", item._iTemperLevel);
+		outMessage = FormatRuntime("OVERCHARGED +{:d} — CORRUPTED!", item._iTemperLevel);
 	} else {
-		outMessage = fmt::format("Forged to +{} (Soulbound)!", item._iTemperLevel);
+		outMessage = FormatRuntime("Forged to +{:d} (Soulbound)!", item._iTemperLevel);
 	}
 	return true;
 }
@@ -376,7 +376,7 @@ bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage)
 	}
 	int cost = GetRerollEssenceCost(item);
 	if (player.soulEssence < cost) {
-		outMessage = fmt::format("Need {} Soul Essence!", cost);
+		outMessage = FormatRuntime("Need {:d} Soul Essence!", cost);
 		return false;
 	}
 	player.soulEssence -= cost;
