@@ -2393,6 +2393,9 @@ void UpdateSpellTarget(SpellID spell)
  */
 bool TryDropItem()
 {
+	if (!MyPlayer->HoldItem.isEmpty() && MyPlayer->HoldItem._iSoulboundOwner != -1) {
+		return false;
+	}
 	Player &myPlayer = *MyPlayer;
 
 	if (myPlayer.HoldItem.isEmpty()) {

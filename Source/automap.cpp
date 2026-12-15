@@ -1,3 +1,5 @@
+#include "survival.h"
+#include <fmt/format.h>
 /**
  * @file automap.cpp
  *
@@ -1439,6 +1441,17 @@ void DrawAutomapText(const Surface &out)
 
 	if (*GetOptions().Graphics.showFPS) {
 		advanceLine();
+	}
+	EnsureSurvivalStarterKit(MyPlayerId);
+	if (gSurvival.enabled) {
+		if (gSurvival.state == SurvivalState::PrepPhase) {
+			drawStringAndAdvanceLine(fmt::format("WAVE {} PREP: {}s", gSurvival.currentWave + 1, gSurvival.stateTimerTicks / 20), { UiFlags::ColorGold });
+		} else {
+			drawStringAndAdvanceLine(fmt::format("WAVE: {}  |  FOES: {}", gSurvival.currentWave, gSurvival.monstersRemaining), { UiFlags::ColorRed });
+		}
+		drawStringAndAdvanceLine(fmt::format("SOUL ESSENCE: {}", MyPlayer->soulEssence), { UiFlags::ColorBlue });
+		drawStringAndAdvanceLine(fmt::format("BOSS ESSENCE: {}", MyPlayer->bossEssence), { UiFlags::ColorGold });
+		drawStringAndAdvanceLine(fmt::format("SCORE: {}", MyPlayer->survivalScore), { UiFlags::ColorWhite });
 	}
 
 	if (gbIsMultiplayer) {

@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include "survival.h"
 #include <optional>
 
 #include "DiabloUI/ui_flags.hpp"
@@ -188,6 +189,9 @@ constexpr int ItemAnimWidth = 96;
 struct Player;
 
 struct Item {
+	int8_t _iSoulboundOwner = -1;
+	int8_t _iTemperLevel = 0;
+	CorruptionType _iCorruption = CorruptionType::None;
 	/** Randomly generated identifier */
 	uint32_t _iSeed = 0;
 	uint16_t _iCreateInfo = 0;

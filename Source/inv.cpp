@@ -1,3 +1,7 @@
+#include "survival.h"
+#include "stores.h"
+#include "survival.h"
+#include "stores.h"
 /**
  * @file inv.cpp
  *

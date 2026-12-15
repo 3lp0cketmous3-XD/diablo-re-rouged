@@ -1,3 +1,4 @@
+#include "survival.h"
 /**
  * @file monster.cpp
  *
@@ -4055,6 +4056,7 @@ void KillGolem(Monster &golem)
 
 void M_StartKill(Monster &monster, const Player &player)
 {
+	OnSurvivalMonsterKilled(static_cast<int>(monster.getId()), player.getId());
 	StartMonsterDeath(monster, player, true);
 }
 
@@ -4265,6 +4267,7 @@ void RemoveEnemyReferences(const Player &player)
 
 void ProcessMonsters()
 {
+	ProcessSurvivalTick();
 	DeleteMonsterList();
 
 	assert(ActiveMonsterCount <= MaxMonsters);

@@ -210,6 +210,9 @@ struct SpellCastInfo {
 };
 
 struct Player {
+	int soulEssence = 0;
+	int bossEssence = 0;
+	int survivalScore = 0;
 	Player() = default;
 	Player(Player &&) noexcept = default;
 	Player &operator=(Player &&) noexcept = default;

@@ -103,6 +103,7 @@ set(libdevilutionx_SRCS
   lua/modules/dev/level/warp.cpp
   lua/modules/dev/monsters.cpp
   lua/modules/dev/player.cpp
+  survival.cpp
   lua/modules/dev/player/gold.cpp
   lua/modules/dev/player/spells.cpp
   lua/modules/dev/player/stats.cpp

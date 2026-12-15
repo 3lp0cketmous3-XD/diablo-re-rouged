@@ -4251,6 +4251,15 @@ void DrawUniqueInfo(const Surface &out)
 
 void PrintItemDetails(const Item &item)
 {
+	if (item._iSoulboundOwner != -1) {
+		AddPanelString("Soulbound", UiFlags::ColorGold);
+	}
+	if (item._iTemperLevel > 0) {
+		AddPanelString(fmt::format("Tempered: +{}", item._iTemperLevel), UiFlags::ColorBlue);
+	}
+	if (item._iCorruption != CorruptionType::None) {
+		AddPanelString("CORRUPTED: Chaotic Instability", UiFlags::ColorRed);
+	}
 	if (HeadlessMode)
 		return;
 

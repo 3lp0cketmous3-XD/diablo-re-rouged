@@ -1,0 +1,426 @@
+#include "survival.h"
+
+#include <algorithm>
+#include <string>
+#include <fmt/format.h>
+#include "control/control_chat.hpp"
+#include "engine/random.hpp"
+#include "inv.h"
+#include "items.h"
+#include "missiles.h"
+#include "monster.h"
+#include "player.h"
+#include "spells.h"
+
+namespace devilution {
+
+SurvivalSession gSurvival;
+
+namespace {
+
+constexpr int kTicksPerSecond = 20;
+constexpr int kPrepDurationTicks = 25 * kTicksPerSecond;
+constexpr int kSurgeIntervalTicks = 12 * kTicksPerSecond;
+constexpr int kSafeMonsterCap = 165;
+
+int CountActivePlayers()
+{
+	int count = 0;
+	for (const auto &player : Players) {
+		if (player.plractive && player._pHitPoints > 0) {
+			count++;
+		}
+	}
+	return std::max(1, count);
+}
+
+int CountAliveMonsters()
+{
+	int alive = 0;
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+		int mi = ActiveMonsters[i];
+		if (Monsters[mi].hitPoints > Fixed26_6::fromInt(0)) {
+			alive++;
+		}
+	}
+	return alive;
+}
+
+Point PickPerimeterSpawnTile(Point center, int radius)
+{
+	for (int attempt = 0; attempt < 25; attempt++) {
+		int dx = -radius + GenerateRnd(radius * 2 + 1);
+		int dy = -radius + GenerateRnd(radius * 2 + 1);
+		if (std::abs(dx) < radius / 2 && std::abs(dy) < radius / 2) {
+			dx = (dx >= 0) ? radius : -radius;
+		}
+		Point candidate = { center.x + dx, center.y + dy };
+		if (InDungeonBounds(candidate) && !SolidLoc(candidate) && dMonster[candidate.x][candidate.y] == 0) {
+			return candidate;
+		}
+	}
+	return center;
+}
+
+size_t PickWaveMonsterTypeIndex(int wave)
+{
+	if (nummtypes <= 0)
+		return 0;
+	// Scales smoothly across available dungeon monster types on the floor
+	int maxIdx = std::min<int>(nummtypes - 1, 1 + (wave / 2));
+	return static_cast<size_t>(GenerateRnd(maxIdx + 1));
+}
+
+void SpawnHordeSurge(int wave, bool spawnBoss)
+{
+	int playerCount = CountActivePlayers();
+	int surgeCount = std::min(32, (8 + wave * 2) * playerCount);
+	float hpScale = 1.0f + (wave - 1) * 0.10f;
+	float dmgScale = 1.0f + (wave - 1) * 0.05f;
+
+	for (int i = 0; i < surgeCount; i++) {
+		if (CountAliveMonsters() >= kSafeMonsterCap) {
+			break;
+		}
+		Point pos = PickPerimeterSpawnTile(gSurvival.arenaCenter, 14);
+		size_t typeIdx = PickWaveMonsterTypeIndex(wave);
+		Monster *mon = AddMonster(pos, Direction::South, typeIdx, true);
+		if (mon != nullptr) {
+			int baseHp = std::max(10, mon->maxHitPoints.floor());
+			mon->maxHitPoints = Fixed26_6::fromInt(static_cast<int>(baseHp * hpScale));
+			mon->hitPoints = mon->maxHitPoints;
+			mon->minDamage = static_cast<uint8_t>(std::min(250, static_cast<int>(mon->minDamage * dmgScale) + 1));
+			mon->maxDamage = static_cast<uint8_t>(std::min(255, static_cast<int>(mon->maxDamage * dmgScale) + 2));
+		}
+	}
+
+	if (spawnBoss && CountAliveMonsters() < static_cast<int>(MaxMonsters) - 1) {
+		Point bossPos = PickPerimeterSpawnTile(gSurvival.arenaCenter, 12);
+		size_t bossTypeIdx = (nummtypes > 0) ? static_cast<size_t>(nummtypes - 1) : 0;
+		Monster *boss = AddMonster(bossPos, Direction::South, bossTypeIdx, true);
+		if (boss != nullptr) {
+			int baseHp = std::max(50, boss->maxHitPoints.floor());
+			boss->maxHitPoints = Fixed26_6::fromInt(static_cast<int>(baseHp * hpScale * 3.0f));
+			boss->hitPoints = boss->maxHitPoints;
+			boss->uniqueType = UniqueMonsterType::Gharbad;
+		}
+	}
+}
+
+void SpawnEndOfRoundRelicFountain(int wave)
+{
+	int players = CountActivePlayers();
+	for (int p = 0; p < players; p++) {
+		Point dropPos = { gSurvival.arenaCenter.x + (p - 1), gSurvival.arenaCenter.y + 2 };
+		SpawnRewardItem(IDI_GOLD, dropPos, true);
+		if (Monsters[0].hitPoints.floor() >= 0) {
+			SpawnItem(Monsters[0], dropPos, true, true);
+		}
+	}
+	int potionCount = players * 3;
+	for (int i = 0; i < potionCount; i++) {
+		Point potPos = { gSurvival.arenaCenter.x - 2 + (i % 5), gSurvival.arenaCenter.y - 2 - (i / 5) };
+		SpawnRewardItem((i % 2 == 0) ? IDI_HEAL : IDI_MANA, potPos, true);
+	}
+}
+
+} // namespace
+
+void EnsureSurvivalStarterKit(int playerId)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS)
+		return;
+	Player &player = Players[playerId];
+	if (!player.plractive)
+		return;
+
+	bool hasWarScroll = false;
+	bool hasAnvil = false;
+	for (int i = 0; i < player._pNumInv; i++) {
+		if (player.InvList[i].IDidx == IDI_MAPOFDOOM)
+			hasWarScroll = true;
+		if (player.InvList[i].IDidx == IDI_FUNGALTM)
+			hasAnvil = true;
+	}
+	if (!hasWarScroll) {
+		SpawnQuestItem(IDI_MAPOFDOOM, player.position.tile, 1, SelectionRegion::None, true);
+	}
+	if (!hasAnvil) {
+		SpawnQuestItem(IDI_FUNGALTM, player.position.tile, 1, SelectionRegion::None, true);
+	}
+}
+
+void ActivateEndlessWarScroll(int playerId)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS)
+		return;
+	Player &player = Players[playerId];
+	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
+		gSurvival.enabled = true;
+		gSurvival.currentWave = 0;
+		gSurvival.arenaCenter = player.position.tile;
+		gSurvival.state = SurvivalState::PrepPhase;
+		gSurvival.stateTimerTicks = 3 * kTicksPerSecond;
+		EnsureSurvivalStarterKit(playerId);
+	} else if (gSurvival.state == SurvivalState::PrepPhase) {
+		gSurvival.stateTimerTicks = 1; // Skip remaining prep timer immediately
+	}
+}
+
+void ProcessSurvivalTick()
+{
+	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
+		return;
+	}
+
+	bool anyAlive = false;
+	for (const auto &player : Players) {
+		if (player.plractive && player._pHitPoints > 0) {
+			anyAlive = true;
+			break;
+		}
+	}
+	if (!anyAlive) {
+		gSurvival.state = SurvivalState::GameOver;
+		return;
+	}
+
+	switch (gSurvival.state) {
+	case SurvivalState::PrepPhase:
+		if (--gSurvival.stateTimerTicks <= 0) {
+			gSurvival.currentWave++;
+			gSurvival.surgesRemaining = 3 + (gSurvival.currentWave / 5);
+			gSurvival.surgeCooldownTicks = 0;
+			gSurvival.state = SurvivalState::SpawningWave;
+		}
+		break;
+
+	case SurvivalState::SpawningWave:
+		if (--gSurvival.surgeCooldownTicks <= 0) {
+			bool isFinalSurge = (gSurvival.surgesRemaining == 1);
+			bool isBossWave = (gSurvival.currentWave % 5 == 0) && isFinalSurge;
+			SpawnHordeSurge(gSurvival.currentWave, isBossWave);
+
+			gSurvival.surgesRemaining--;
+			gSurvival.surgeCooldownTicks = kSurgeIntervalTicks;
+
+			if (gSurvival.surgesRemaining <= 0) {
+				gSurvival.state = SurvivalState::InCombat;
+			}
+		}
+		gSurvival.monstersRemaining = CountAliveMonsters();
+		break;
+
+	case SurvivalState::InCombat:
+		gSurvival.monstersRemaining = CountAliveMonsters();
+		if (gSurvival.monstersRemaining == 0) {
+			for (auto &player : Players) {
+				if (player.plractive) {
+					int waveBonus = 50 + (gSurvival.currentWave * 25);
+					player.soulEssence += waveBonus;
+					player.survivalScore += waveBonus * 10;
+				}
+			}
+			SpawnEndOfRoundRelicFountain(gSurvival.currentWave);
+			gSurvival.state = SurvivalState::PrepPhase;
+			gSurvival.stateTimerTicks = kPrepDurationTicks;
+		}
+		break;
+
+	default:
+		break;
+	}
+}
+
+void OnSurvivalMonsterKilled(int monsterIndex, int killerPlayerId)
+{
+	if (!gSurvival.enabled || killerPlayerId < 0 || killerPlayerId >= MAX_PLRS) {
+		return;
+	}
+
+	Player &killer = Players[killerPlayerId];
+	int essenceGain = 8 + (gSurvival.currentWave * 3);
+	killer.soulEssence += essenceGain;
+	killer.survivalScore += essenceGain * 5;
+
+	if (Monsters[monsterIndex].uniqueType != UniqueMonsterType::None) {
+		killer.bossEssence += 1;
+		killer.survivalScore += 1000 * gSurvival.currentWave;
+		SpawnUnique(UITEM_CLEAVER, Monsters[monsterIndex].position.tile, gSurvival.currentWave, true, false);
+	}
+}
+
+void TriggerChaoticCorruptionProc(int playerId, CorruptionType type, bool isSpellCast)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS) {
+		return;
+	}
+	Player &player = Players[playerId];
+	Point pos = player.position.tile;
+
+	switch (type) {
+	case CorruptionType::UnstableRift:
+		if (GenerateRnd(100) < 10 && CountAliveMonsters() < static_cast<int>(MaxMonsters) - 1) {
+			AddMonster({ pos.x + 1, pos.y + 1 }, Direction::South, PickWaveMonsterTypeIndex(gSurvival.currentWave), true);
+		}
+		break;
+
+	case CorruptionType::BloodPact:
+		if (GenerateRnd(100) < 15) {
+			int hpDrain = std::max(1, player._pHitPoints / 20);
+			player._pHitPoints = std::max(1, player._pHitPoints - hpDrain);
+			AddMissile(pos, pos, Direction::South, MissileID::Nova, TARGET_MONSTERS, playerId, 0, 12);
+		}
+		break;
+
+	case CorruptionType::ManaVolatility:
+		if (isSpellCast && GenerateRnd(100) < 15) {
+			player._pMana = std::max(0, player._pMana - (player._pMaxMana / 10));
+			AddMissile(pos, pos, Direction::South, MissileID::Nova, TARGET_BOTH, playerId, 0, 15);
+		}
+		break;
+
+	case CorruptionType::CursedGravity:
+		if (GenerateRnd(100) < 10) {
+			for (size_t i = 0; i < ActiveMonsterCount; i++) {
+				int mi = ActiveMonsters[i];
+				if (Monsters[mi].position.tile.WalkingDistance(pos) <= 6) {
+					Monsters[mi].position.tile = pos;
+				}
+			}
+		}
+		break;
+
+	default:
+		break;
+	}
+}
+
+void CheckPlayerCorruptionProcs(int playerId, bool isSpellCast)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS)
+		return;
+	Player &player = Players[playerId];
+	for (const Item &equipped : player.InvBody) {
+		if (!equipped.isEmpty() && equipped._iCorruption != CorruptionType::None) {
+			TriggerChaoticCorruptionProc(playerId, equipped._iCorruption, isSpellCast);
+		}
+	}
+}
+
+int GetForgeEssenceCost(const Item &item)
+{
+	return 40 + (item._iTemperLevel * 35);
+}
+
+int GetRerollEssenceCost(const Item &item)
+{
+	return 60 + (gSurvival.currentWave * 10);
+}
+
+bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS || item.isEmpty())
+		return false;
+	Player &player = Players[playerId];
+	if (item._iSoulboundOwner != -1 && item._iSoulboundOwner != playerId) {
+		outMessage = "Bound to another hero!";
+		return false;
+	}
+	if (item._iTemperLevel >= 10) {
+		outMessage = "Max Temper (+10) reached!";
+		return false;
+	}
+	int cost = GetForgeEssenceCost(item);
+	if (player.soulEssence < cost) {
+		outMessage = fmt::format("Need {} Soul Essence!", cost);
+		return false;
+	}
+
+	player.soulEssence -= cost;
+	item._iSoulboundOwner = static_cast<int8_t>(playerId);
+	item._iTemperLevel++;
+
+	if (item._iMaxDam > 0) {
+		item._iMinDam = static_cast<uint8_t>(std::min(250, item._iMinDam + 2 + (item._iTemperLevel / 2)));
+		item._iMaxDam = static_cast<uint8_t>(std::min(255, item._iMaxDam + 3 + (item._iTemperLevel / 2)));
+	}
+	if (item._iAC > 0) {
+		item._iAC = static_cast<int16_t>(item._iAC + 4 + item._iTemperLevel);
+	}
+	item._iPLDam += 8;
+
+	// +6 and above: 35% chance of Chaotic Corruption
+	if (item._iTemperLevel >= 6 && item._iCorruption == CorruptionType::None && GenerateRnd(100) < 35) {
+		int roll = 1 + GenerateRnd(5);
+		item._iCorruption = static_cast<CorruptionType>(roll);
+		if (item._iCorruption == CorruptionType::StatInversion) {
+			item._iPLFR = -std::abs(item._iPLFR == 0 ? 25 : item._iPLFR);
+			item._iPLDam += 35; // Supercharged damage in exchange for negative fire resist
+		}
+		outMessage = fmt::format("OVERCHARGED +{} — CORRUPTED!", item._iTemperLevel);
+	} else {
+		outMessage = fmt::format("Forged to +{} (Soulbound)!", item._iTemperLevel);
+	}
+	return true;
+}
+
+bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS || item.isEmpty())
+		return false;
+	Player &player = Players[playerId];
+	if (item._iSoulboundOwner != -1 && item._iSoulboundOwner != playerId) {
+		outMessage = "Bound to another hero!";
+		return false;
+	}
+	int cost = GetRerollEssenceCost(item);
+	if (player.soulEssence < cost) {
+		outMessage = fmt::format("Need {} Soul Essence!", cost);
+		return false;
+	}
+	player.soulEssence -= cost;
+	item._iSoulboundOwner = static_cast<int8_t>(playerId);
+	int power = std::min(30, 5 + gSurvival.currentWave * 2);
+	GetItemPower(item, power, power + 10, AFFIXTYPE_BOTH, true);
+	outMessage = "Affixes Rerolled (Soulbound)!";
+	return true;
+}
+
+bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string &outMessage)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS || item.isEmpty())
+		return false;
+	Player &player = Players[playerId];
+	if (player.bossEssence < 1) {
+		outMessage = "Requires 1 Boss Essence!";
+		return false;
+	}
+	player.bossEssence -= 1;
+	item._iSoulboundOwner = static_cast<int8_t>(playerId);
+
+	switch (infusionChoice % 4) {
+	case 0: // Vampiric
+		item._iFlags |= ItemSpecialEffect::LifeSteal3;
+		outMessage = "Infused: Vampiric Life Steal!";
+		break;
+	case 1: // Arcane Conduit
+		item._iPLMana += Fixed10_6::fromInt(25);
+		item._iPLMag += 10;
+		outMessage = "Infused: Arcane Conduit!";
+		break;
+	case 2: // Thorns / Fortified
+		item._iPLAC += 25;
+		item._iPLVit += 10;
+		outMessage = "Infused: Titan Fortification!";
+		break;
+	default: // Swiftness
+		item._iFlags |= ItemSpecialEffect::QuickAttack;
+		item._iPLDex += 10;
+		outMessage = "Infused: Swiftness!";
+		break;
+	}
+	return true;
+}
+
+} // namespace devilution

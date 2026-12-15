@@ -1,0 +1,54 @@
+#pragma once
+
+#include <cstdint>
+#include "engine/point.hpp"
+
+namespace devilution {
+
+struct Item;
+
+enum class SurvivalState : uint8_t {
+	Inactive,
+	PrepPhase,
+	SpawningWave,
+	InCombat,
+	GameOver
+};
+
+enum class CorruptionType : uint8_t {
+	None = 0,
+	UnstableRift,
+	BloodPact,
+	ManaVolatility,
+	CursedGravity,
+	StatInversion
+};
+
+struct SurvivalSession {
+	bool enabled = false;
+	SurvivalState state = SurvivalState::Inactive;
+	int currentWave = 0;
+	int stateTimerTicks = 0;
+	int surgesRemaining = 0;
+	int surgeCooldownTicks = 0;
+	int monstersRemaining = 0;
+	Point arenaCenter = { 48, 48 };
+};
+
+extern SurvivalSession gSurvival;
+
+void EnsureSurvivalStarterKit(int playerId);
+void ActivateEndlessWarScroll(int playerId);
+void ProcessSurvivalTick();
+void OnSurvivalMonsterKilled(int monsterIndex, int killerPlayerId);
+void TriggerChaoticCorruptionProc(int playerId, CorruptionType type, bool isSpellCast);
+void CheckPlayerCorruptionProcs(int playerId, bool isSpellCast);
+
+// Griswold Enchanting Helpers
+int GetForgeEssenceCost(const Item &item);
+int GetRerollEssenceCost(const Item &item);
+bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage);
+bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage);
+bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string &outMessage);
+
+} // namespace devilution

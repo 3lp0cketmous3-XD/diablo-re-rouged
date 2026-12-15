@@ -1,3 +1,4 @@
+#include "survival.h"
 /**
  * @file player.cpp
  *
@@ -174,6 +175,8 @@ void ClearStateVariables(Player &player)
 
 void StartAttack(Player &player, Direction d, bool includesFirstFrame)
 {
+	EnsureSurvivalStarterKit(player.getId());
+	CheckPlayerCorruptionProcs(player.getId(), false);
 	if (player._pInvincible && player.hasNoLife() && &player == MyPlayer) {
 		SyncPlrKill(player, DeathReason::Unknown);
 		return;
@@ -248,6 +251,7 @@ player_graphic GetPlayerGraphicForSpell(SpellID spellId)
 
 void StartSpell(Player &player, Direction d, WorldTileCoord cx, WorldTileCoord cy)
 {
+	CheckPlayerCorruptionProcs(player.getId(), true);
 	if (player._pInvincible && player.hasNoLife() && &player == MyPlayer) {
 		SyncPlrKill(player, DeathReason::Unknown);
 		return;

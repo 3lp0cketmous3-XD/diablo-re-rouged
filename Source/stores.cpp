@@ -1,3 +1,4 @@
+#include "survival.h"
 /**
  * @file stores.cpp
  *
@@ -470,10 +471,12 @@ void StartSmith()
 		AddMenuEntry(14, _("Buy premium items"));
 		AddMenuEntry(16, _("Sell items"));
 		AddMenuEntry(18, _("Repair items"));
-		AddMenuEntry(20, _("Leave the shop"));
+		AddMenuEntry(20, _("Forge / Overcharge Gear"));
+		AddMenuEntry(22, _("Reroll / Boss Infuse Gear"));
+		AddMenuEntry(24, _("Leave the shop"));
 	}
 	AddSLine(5);
-	CurrentItemIndex = 20;
+	CurrentItemIndex = 24;
 }
 
 void ScrollSmithBuy(int idx)
@@ -1347,7 +1350,27 @@ void SmithEnter()
 	case 18:
 		StartStore(TalkID::SmithRepair);
 		break;
-	case 20:
+	case 20: {
+		std::string msg;
+		Item *target = !MyPlayer->InvBody[INVLOC_HAND_LEFT].isEmpty() ? &MyPlayer->InvBody[INVLOC_HAND_LEFT] : &MyPlayer->InvBody[INVLOC_CHEST];
+		ForgeOrOverchargeItem(MyPlayerId, *target, msg);
+		StartStore(TalkID::Smith);
+		AddSText(0, 5, msg, UiFlags::ColorGold | UiFlags::AlignCenter, false);
+		break;
+	}
+	case 22: {
+		std::string msg;
+		Item *target = !MyPlayer->InvBody[INVLOC_HAND_LEFT].isEmpty() ? &MyPlayer->InvBody[INVLOC_HAND_LEFT] : &MyPlayer->InvBody[INVLOC_CHEST];
+		if (MyPlayer->bossEssence > 0) {
+			InfuseBossMythic(MyPlayerId, *target, GenerateRnd(4), msg);
+		} else {
+			RerollItemAffixes(MyPlayerId, *target, msg);
+		}
+		StartStore(TalkID::Smith);
+		AddSText(0, 5, msg, UiFlags::ColorBlue | UiFlags::AlignCenter, false);
+		break;
+	}
+	case 24:
 		ActiveStore = TalkID::None;
 		break;
 	}
