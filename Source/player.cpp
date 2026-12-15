@@ -2330,6 +2330,7 @@ void CreatePlayer(Player &player, HeroClass c)
 
 	InitDungMsgs(player);
 	CreatePlrItems(player);
+	GiveSurvivalStarterKit(player);
 	SetRndSeed(0);
 }
 

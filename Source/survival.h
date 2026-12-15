@@ -37,6 +37,7 @@ struct SurvivalSession {
 
 extern SurvivalSession gSurvival;
 
+void GiveSurvivalStarterKit(Player &player);
 void EnsureSurvivalStarterKit(int playerId);
 void ActivateEndlessWarScroll(int playerId);
 void ProcessSurvivalTick();

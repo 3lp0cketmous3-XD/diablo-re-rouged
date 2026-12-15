@@ -139,14 +139,8 @@ void SpawnEndOfRoundRelicFountain(int wave)
 
 } // namespace
 
-void EnsureSurvivalStarterKit(int playerId)
+void GiveSurvivalStarterKit(Player &player)
 {
-	if (playerId < 0 || playerId >= MAX_PLRS)
-		return;
-	Player &player = Players[playerId];
-	if (!player.plractive)
-		return;
-
 	bool hasWarScroll = false;
 	bool hasAnvil = false;
 	for (int i = 0; i < player._pNumInv; i++) {
@@ -156,11 +150,27 @@ void EnsureSurvivalStarterKit(int playerId)
 			hasAnvil = true;
 	}
 	if (!hasWarScroll) {
-		SpawnQuestItem(IDI_MAPOFDOOM, player.position.tile, 1, SelectionRegion::None, true);
+		Item scroll {};
+		InitializeItem(scroll, IDI_MAPOFDOOM);
+		scroll._iIdentified = true;
+		AutoPlaceItemInInventory(player, scroll, false);
 	}
 	if (!hasAnvil) {
-		SpawnQuestItem(IDI_FUNGALTM, player.position.tile, 1, SelectionRegion::None, true);
+		Item anvil {};
+		InitializeItem(anvil, IDI_FUNGALTM);
+		anvil._iIdentified = true;
+		AutoPlaceItemInInventory(player, anvil, false);
 	}
+}
+
+void EnsureSurvivalStarterKit(int playerId)
+{
+	if (playerId < 0 || playerId >= MAX_PLRS)
+		return;
+	Player &player = Players[playerId];
+	if (!player.plractive)
+		return;
+	GiveSurvivalStarterKit(player);
 }
 
 void ActivateEndlessWarScroll(int playerId)
