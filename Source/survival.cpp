@@ -86,7 +86,7 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 		size_t typeIdx = PickWaveMonsterTypeIndex(wave);
 		Monster *mon = AddMonster(pos, Direction::South, typeIdx, true);
 		if (mon != nullptr) {
-			int baseHp = std::max(10, mon->maxHitPoints.floor());
+			int baseHp = std::max<int>(10, mon->maxHitPoints.floor());
 			mon->maxHitPoints = Fixed26_6::fromInt(static_cast<int>(baseHp * hpScale));
 			mon->hitPoints = mon->maxHitPoints;
 			mon->minDamage = static_cast<uint8_t>(std::min(250, static_cast<int>(mon->minDamage * dmgScale) + 1));
@@ -99,7 +99,7 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 		size_t bossTypeIdx = (nummtypes > 0) ? static_cast<size_t>(nummtypes - 1) : 0;
 		Monster *boss = AddMonster(bossPos, Direction::South, bossTypeIdx, true);
 		if (boss != nullptr) {
-			int baseHp = std::max(50, boss->maxHitPoints.floor());
+			int baseHp = std::max<int>(50, boss->maxHitPoints.floor());
 			boss->maxHitPoints = Fixed26_6::fromInt(static_cast<int>(baseHp * hpScale * 3.0f));
 			boss->hitPoints = boss->maxHitPoints;
 			boss->uniqueType = UniqueMonsterType::Gharbad;
@@ -267,15 +267,15 @@ void TriggerChaoticCorruptionProc(int playerId, CorruptionType type, bool isSpel
 
 	case CorruptionType::BloodPact:
 		if (GenerateRnd(100) < 15) {
-			int hpDrain = std::max(1, player._pHitPoints / 20);
-			player._pHitPoints = std::max(1, player._pHitPoints - hpDrain);
+			int hpDrain = std::max<int>(1, player._pHitPoints / 20);
+			player._pHitPoints = std::max<int>(1, player._pHitPoints - hpDrain);
 			AddMissile(pos, pos, Direction::South, MissileID::Nova, TARGET_MONSTERS, playerId, 0, 12);
 		}
 		break;
 
 	case CorruptionType::ManaVolatility:
 		if (isSpellCast && GenerateRnd(100) < 15) {
-			player._pMana = std::max(0, player._pMana - (player._pMaxMana / 10));
+			player._pMana = std::max<int>(0, player._pMana - (player._pMaxMana / 10));
 			AddMissile(pos, pos, Direction::South, MissileID::Nova, TARGET_BOTH, playerId, 0, 15);
 		}
 		break;
@@ -333,7 +333,7 @@ bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage)
 	}
 	int cost = GetForgeEssenceCost(item);
 	if (player.soulEssence < cost) {
-		outMessage = FormatRuntime("Need {:d} Soul Essence!", cost);
+		outMessage = "Need " + std::to_string(cost) + " Soul Essence!";
 		return false;
 	}
 
@@ -358,9 +358,9 @@ bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage)
 			item._iPLFR = -std::abs(item._iPLFR == 0 ? 25 : item._iPLFR);
 			item._iPLDam += 35; // Supercharged damage in exchange for negative fire resist
 		}
-		outMessage = FormatRuntime("OVERCHARGED +{:d} — CORRUPTED!", item._iTemperLevel);
+		outMessage = "OVERCHARGED +" + std::to_string(item._iTemperLevel) + " - CORRUPTED!";
 	} else {
-		outMessage = FormatRuntime("Forged to +{:d} (Soulbound)!", item._iTemperLevel);
+		outMessage = "Forged to +" + std::to_string(item._iTemperLevel) + " (Soulbound)!";
 	}
 	return true;
 }
@@ -376,13 +376,19 @@ bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage)
 	}
 	int cost = GetRerollEssenceCost(item);
 	if (player.soulEssence < cost) {
-		outMessage = FormatRuntime("Need {:d} Soul Essence!", cost);
+		outMessage = "Need " + std::to_string(cost) + " Soul Essence!";
 		return false;
 	}
 	player.soulEssence -= cost;
 	item._iSoulboundOwner = static_cast<int8_t>(playerId);
 	int power = std::min(30, 5 + gSurvival.currentWave * 2);
-	GetItemPower(item, power, power + 10, AFFIXTYPE_BOTH, true);
+	AffixItemType affixType = AffixItemType::Misc;
+	if (item._iClass == ICLASS_WEAPON) {
+		affixType = (item._itype == ItemType::Bow) ? AffixItemType::Bow : AffixItemType::Weapon;
+	} else if (item._iClass == ICLASS_ARMOR) {
+		affixType = (item._itype == ItemType::Shield) ? AffixItemType::Shield : AffixItemType::Armor;
+	}
+	GetItemPower(player, item, power, power + 10, affixType, true);
 	outMessage = "Affixes Rerolled (Soulbound)!";
 	return true;
 }
@@ -401,7 +407,7 @@ bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string 
 
 	switch (infusionChoice % 4) {
 	case 0: // Vampiric
-		item._iFlags |= ItemSpecialEffect::LifeSteal3;
+		item._iFlags |= ItemSpecialEffect::LifeSteal;
 		outMessage = "Infused: Vampiric Life Steal!";
 		break;
 	case 1: // Arcane Conduit
@@ -415,7 +421,7 @@ bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string 
 		outMessage = "Infused: Titan Fortification!";
 		break;
 	default: // Swiftness
-		item._iFlags |= ItemSpecialEffect::QuickAttack;
+		item._iFlags |= ItemSpecialEffect::FastAttack;
 		item._iPLDex += 10;
 		outMessage = "Infused: Swiftness!";
 		break;
