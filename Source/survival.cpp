@@ -190,7 +190,9 @@ void ActivateEndlessWarScroll(int playerId)
 	if (playerId < 0 || playerId >= MAX_PLRS)
 		return;
 	Player &player = Players[playerId];
-	Point center = (setlevel && setlvlnum == SL_ARENA_CIRCLE_OF_LIFE) ? Point { 30, 26 } : player.position.tile;
+	Point center = player.position.tile;
+	if (setlevel && setlvlnum == SL_ARENA_CIRCLE_OF_LIFE)
+		center = { 30, 26 };
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
 		gSurvival.enabled = true;
 		gSurvival.currentWave = 0;
