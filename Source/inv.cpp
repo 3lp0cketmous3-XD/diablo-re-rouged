@@ -2159,6 +2159,15 @@ bool UseInvItem(int cii)
 		ActivateEndlessWarScroll(MyPlayerId);
 		return true;
 	}
+	if (item->IDidx == IDI_MAPOFDOOM) {
+		if (leveltype == DTYPE_TOWN) {
+			player.Say(HeroSpeech::ICantUseThisInTown, SpeechDelay);
+			return true;
+		}
+		PlaySFX(SfxID::ItemScroll);
+		ActivateEndlessWarScroll(MyPlayerId);
+		return true;
+	}
 	if (item->IDidx == IDI_MUSHROOM) {
 		player.Say(HeroSpeech::NowThatsOneBigMushroom, SpeechDelay);
 		return true;
