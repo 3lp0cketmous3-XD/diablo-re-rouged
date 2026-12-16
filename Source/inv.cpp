@@ -2155,7 +2155,6 @@ bool UseInvItem(int cii)
 		if (leveltype == DTYPE_TOWN) {
 			ActivatePortal(player, { 30, 26 }, SL_ARENA_CIRCLE_OF_LIFE, DTYPE_HELL, true);
 			AddPortalInTown(player);
-			PlaySFX(SfxID::CastPortal);
 		}
 		ActivateEndlessWarScroll(MyPlayerId);
 		return true;
