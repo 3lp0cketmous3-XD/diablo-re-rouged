@@ -2152,7 +2152,7 @@ bool UseInvItem(int cii)
 	constexpr int SpeechDelay = 10;
 	if (item->IDidx == IDI_MAPOFDOOM) {
 		if (leveltype == DTYPE_TOWN) {
-			player.Say(HeroSpeech::ICantUseThisInTown, SpeechDelay);
+			player.Say(HeroSpeech::ICantUseThisYet, SpeechDelay);
 			return true;
 		}
 		PlaySFX(SfxID::ItemScroll);
@@ -2161,7 +2161,7 @@ bool UseInvItem(int cii)
 	}
 	if (item->IDidx == IDI_MAPOFDOOM) {
 		if (leveltype == DTYPE_TOWN) {
-			player.Say(HeroSpeech::ICantUseThisInTown, SpeechDelay);
+			player.Say(HeroSpeech::ICantUseThisYet, SpeechDelay);
 			return true;
 		}
 		PlaySFX(SfxID::ItemScroll);
@@ -2170,7 +2170,7 @@ bool UseInvItem(int cii)
 	}
 	if (item->IDidx == IDI_MAPOFDOOM) {
 		if (leveltype == DTYPE_TOWN) {
-			player.Say(HeroSpeech::ICantUseThisInTown, SpeechDelay);
+			player.Say(HeroSpeech::ICantUseThisYet, SpeechDelay);
 			return true;
 		}
 		PlaySFX(SfxID::ItemScroll);
