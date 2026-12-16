@@ -88,10 +88,6 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 {
 	if (GetLoadedMonsterTypeCount() <= 0)
 		return;
-	if (GetLoadedMonsterTypeCount() <= 0)
-		return;
-	if (GetLoadedMonsterTypeCount() <= 0)
-		return;
 	int playerCount = CountActivePlayers();
 	int surgeCount = std::min(32, (8 + wave * 2) * playerCount);
 	float hpScale = 1.0f + (wave - 1) * 0.10f;
@@ -110,6 +106,11 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 			mon->hitPoints = mon->maxHitPoints;
 			mon->minDamage = static_cast<uint8_t>(std::min(250, static_cast<int>(mon->minDamage * dmgScale) + 1));
 			mon->maxDamage = static_cast<uint8_t>(std::min(255, static_cast<int>(mon->maxDamage * dmgScale) + 2));
+			mon->goal = MonsterGoal::Attack;
+			mon->enemy = static_cast<uint8_t>(MyPlayerId);
+			mon->enemyPosition = Players[MyPlayerId].position.tile;
+			mon->flags &= ~MFLAG_NO_ENEMY;
+			mon->activeForTicks = 255;
 		}
 	}
 
@@ -189,14 +190,16 @@ void ActivateEndlessWarScroll(int playerId)
 	if (playerId < 0 || playerId >= MAX_PLRS)
 		return;
 	Player &player = Players[playerId];
+	Point center = (setlevel && setlvlnum == SL_ARENA_CIRCLE_OF_LIFE) ? Point { 30, 26 } : player.position.tile;
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
 		gSurvival.enabled = true;
 		gSurvival.currentWave = 0;
-		gSurvival.arenaCenter = player.position.tile;
+		gSurvival.arenaCenter = center;
 		gSurvival.state = SurvivalState::PrepPhase;
 		gSurvival.stateTimerTicks = 3 * kTicksPerSecond;
 		EnsureSurvivalStarterKit(playerId);
 	} else if (gSurvival.state == SurvivalState::PrepPhase) {
+		gSurvival.arenaCenter = center;
 		gSurvival.stateTimerTicks = 1; // Skip remaining prep timer immediately
 	}
 }
@@ -205,6 +208,12 @@ void ProcessSurvivalTick()
 {
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
 		return;
+	}
+	if (leveltype == DTYPE_TOWN) {
+		return; // Wait until player enters the Survival Arena portal
+	}
+	if (setlevel && setlvlnum == SL_ARENA_CIRCLE_OF_LIFE) {
+		gSurvival.arenaCenter = { 30, 26 };
 	}
 
 	bool anyAlive = false;
