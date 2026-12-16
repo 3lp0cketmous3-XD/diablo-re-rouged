@@ -90,6 +90,8 @@ void SpawnHordeSurge(int wave, bool spawnBoss)
 		return;
 	if (GetLoadedMonsterTypeCount() <= 0)
 		return;
+	if (GetLoadedMonsterTypeCount() <= 0)
+		return;
 	int playerCount = CountActivePlayers();
 	int surgeCount = std::min(32, (8 + wave * 2) * playerCount);
 	float hpScale = 1.0f + (wave - 1) * 0.10f;
