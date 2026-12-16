@@ -191,8 +191,8 @@ void ActivateEndlessWarScroll(int playerId)
 		return;
 	Player &player = Players[playerId];
 	Point center = player.position.tile;
-	if (setlevel && setlvlnum == SL_ARENA_CIRCLE_OF_LIFE)
-		center = { 30, 26 };
+	if (setlevel && setlvlnum == SL_BONECHAMB)
+		center = { 70, 40 };
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
 		gSurvival.enabled = true;
 		gSurvival.currentWave = 0;
@@ -214,8 +214,8 @@ void ProcessSurvivalTick()
 	if (leveltype == DTYPE_TOWN) {
 		return; // Wait until player enters the Survival Arena portal
 	}
-	if (setlevel && setlvlnum == SL_ARENA_CIRCLE_OF_LIFE) {
-		gSurvival.arenaCenter = { 30, 26 };
+	if (setlevel && setlvlnum == SL_BONECHAMB) {
+		gSurvival.arenaCenter = { 70, 40 };
 	}
 
 	bool anyAlive = false;

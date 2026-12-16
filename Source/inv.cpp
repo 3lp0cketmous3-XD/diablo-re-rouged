@@ -2153,7 +2153,7 @@ bool UseInvItem(int cii)
 	if (item->IDidx == IDI_MAPOFDOOM) {
 		PlaySFX(SfxID::ItemScroll);
 		if (leveltype == DTYPE_TOWN) {
-			ActivatePortal(player, { 30, 26 }, SL_ARENA_CIRCLE_OF_LIFE, DTYPE_HELL, true);
+			ActivatePortal(player, { 70, 40 }, SL_BONECHAMB, DTYPE_CATACOMBS, true);
 			AddPortalInTown(player);
 		}
 		ActivateEndlessWarScroll(MyPlayerId);
