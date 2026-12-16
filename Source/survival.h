@@ -26,6 +26,8 @@ enum class CorruptionType : uint8_t {
 
 struct SurvivalSession {
 	bool enabled = false;
+	bool godMode = false;
+	bool godMode = false;
 	SurvivalState state = SurvivalState::Inactive;
 	int currentWave = 0;
 	int stateTimerTicks = 0;

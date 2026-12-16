@@ -25,6 +25,8 @@
 #include "loadsave.h"
 #include "multi.h"
 #include "options.h"
+#include "portal.h"
+#include "survival.h"
 #include "pfile.h"
 #include "qol/floatingnumbers.h"
 #include "utils/language.h"
@@ -43,6 +45,13 @@ namespace {
 void GamemenuPrevious(bool bActivate);
 void GamemenuNewGame(bool bActivate);
 void GamemenuOptions(bool bActivate);
+void GamemenuDevMenu(bool bActivate);
+void GamemenuDevGodMode(bool bActivate);
+void GamemenuDevOpenArena(bool bActivate);
+void GamemenuDevNextWave(bool bActivate);
+void GamemenuDevAddEssence(bool bActivate);
+void GamemenuDevStarterKit(bool bActivate);
+void GamemenuDevFullHeal(bool bActivate);
 void GamemenuMusicVolume(bool bActivate);
 void GamemenuSoundVolume(bool bActivate);
 void GamemenuBrightness(bool bActivate);
@@ -53,6 +62,7 @@ TMenuItem sgSingleMenu[] = {
 	// clang-format off
 	// dwFlags,      pszStr,                  fnMenu
 	{ GMENU_ENABLED, N_("Options"),           &GamemenuOptions    },
+	{ GMENU_ENABLED, N_("Dev / Cheat Menu"),  &GamemenuDevMenu    },
 	{ GMENU_ENABLED, N_("Save Game"),         &gamemenu_save_game },
 	{ GMENU_ENABLED, N_("Load Game"),         &gamemenu_load_game },
 	{ GMENU_ENABLED, N_("Exit to Main Menu"), &GamemenuNewGame    },
@@ -65,6 +75,7 @@ TMenuItem sgMultiMenu[] = {
 	// clang-format off
 	// dwFlags,      pszStr,                  fnMenu
 	{ GMENU_ENABLED, N_("Options"),           &GamemenuOptions    },
+	{ GMENU_ENABLED, N_("Dev / Cheat Menu"),  &GamemenuDevMenu    },
 	{ GMENU_ENABLED, N_("Exit to Main Menu"), &GamemenuNewGame    },
 	{ GMENU_ENABLED, N_("Quit Game"),         &gamemenu_quit_game },
 	{ GMENU_ENABLED, nullptr,                 nullptr             },
@@ -92,9 +103,98 @@ const char *const SoundToggleNames[] = {
 	N_("Sound Disabled"),
 };
 
+TMenuItem sgDevMenu[] = {
+	{ GMENU_ENABLED, "God Mode: OFF",               &GamemenuDevGodMode    },
+	{ GMENU_ENABLED, "Open Arena Portal",           &GamemenuDevOpenArena  },
+	{ GMENU_ENABLED, "Start / Next Wave",           &GamemenuDevNextWave   },
+	{ GMENU_ENABLED, "+500 Soul & +5 Boss Essence", &GamemenuDevAddEssence },
+	{ GMENU_ENABLED, "Give War Scroll & Anvil",     &GamemenuDevStarterKit },
+	{ GMENU_ENABLED, "Full Heal & Mana",            &GamemenuDevFullHeal   },
+	{ GMENU_ENABLED, N_("Previous Menu"),           &GamemenuPrevious      },
+	{ GMENU_ENABLED, nullptr,                       nullptr                },
+};
+
+void GamemenuUpdateDev()
+{
+	sgDevMenu[0].pszStr = gSurvival.godMode ? "God Mode: ON" : "God Mode: OFF";
+}
+
+void GamemenuDevMenu(bool /*bActivate*/)
+{
+	GamemenuUpdateDev();
+	gmenu_set_items(sgDevMenu, GamemenuUpdateDev);
+}
+
+void GamemenuDevGodMode(bool /*bActivate*/)
+{
+	gSurvival.godMode = !gSurvival.godMode;
+	for (auto &player : Players) {
+		if (player.plractive) {
+			player._pInvincible = gSurvival.godMode;
+			if (gSurvival.godMode) {
+				player._pHitPoints = player._pMaxHP;
+				player._pHitBase = player._pMaxHPBase;
+				player._pMana = player._pMaxMana;
+				player._pManaBase = player._pMaxManaBase;
+			}
+		}
+	}
+	PlaySFX(SfxID::MenuMove);
+	GamemenuUpdateDev();
+}
+
+void GamemenuDevOpenArena(bool /*bActivate*/)
+{
+	Player &player = *MyPlayer;
+	if (leveltype == DTYPE_TOWN) {
+		ActivatePortal(player, { 70, 40 }, SL_BONECHAMB, DTYPE_CATACOMBS, true);
+		AddPortalInTown(player);
+	}
+	ActivateEndlessWarScroll(MyPlayerId);
+	PlaySFX(SfxID::ItemScroll);
+	gamemenu_off();
+}
+
+void GamemenuDevNextWave(bool /*bActivate*/)
+{
+	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
+		ActivateEndlessWarScroll(MyPlayerId);
+	}
+	gSurvival.state = SurvivalState::PrepPhase;
+	gSurvival.stateTimerTicks = 1;
+	PlaySFX(SfxID::ItemScroll);
+	gamemenu_off();
+}
+
+void GamemenuDevAddEssence(bool /*bActivate*/)
+{
+	MyPlayer->soulEssence += 500;
+	MyPlayer->bossEssence += 5;
+	PlaySFX(SfxID::MenuMove);
+	gamemenu_off();
+}
+
+void GamemenuDevStarterKit(bool /*bActivate*/)
+{
+	EnsureSurvivalStarterKit(MyPlayerId);
+	PlaySFX(SfxID::MenuMove);
+	gamemenu_off();
+}
+
+void GamemenuDevFullHeal(bool /*bActivate*/)
+{
+	Player &player = *MyPlayer;
+	player._pHitPoints = player._pMaxHP;
+	player._pHitBase = player._pMaxHPBase;
+	player._pMana = player._pMaxMana;
+	player._pManaBase = player._pMaxManaBase;
+	PlaySFX(SfxID::MenuMove);
+	gamemenu_off();
+}
+
 void GamemenuUpdateSingle()
 {
-	sgSingleMenu[2].setEnabled(gbValidSaveFile);
+	sgSingleMenu[3].setEnabled(gbValidSaveFile);
 
 	const bool enable = MyPlayer->_pmode != PM_DEATH && !MyPlayerIsDead;
 
