@@ -141,7 +141,7 @@ void GamemenuDevGodMode(bool /*bActivate*/)
 	gSurvival.godMode = !gSurvival.godMode;
 	for (auto &player : Players) {
 		if (player.plractive) {
-			player._pInvincible = gSurvival.godMode;
+			player._pInvincible = false; // Keep false so attacks & NPC interactions work
 			if (gSurvival.godMode) {
 				player._pHitPoints = player._pMaxHP;
 				player._pHPBase = player._pMaxHPBase;
@@ -219,7 +219,15 @@ void GamemenuDevMerc(bool /*bActivate*/)
 
 void GamemenuDevGold(bool /*bActivate*/)
 {
-	MyPlayer->_pGold += 5000;
+	Player &player = *MyPlayer;
+	Item gold;
+	SetItemData(gold, IDI_GOLD);
+	gold._ivalue = 5000;
+	gold._iCurs = ICURS_GOLD_LARGE;
+	if (!AutoPlaceItemInInventory(player, gold, true)) {
+		CreateItem(gold, player.position.tile);
+	}
+	player._pGold = CalculateGold(player);
 	PlaySFX(SfxID::MenuMove);
 	gamemenu_off();
 }
