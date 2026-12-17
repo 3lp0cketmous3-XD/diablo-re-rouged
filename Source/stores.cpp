@@ -1990,12 +1990,6 @@ void StorytellerEnter()
 {
 	switch (CurrentTextLine) {
 	case 12:
-		OldTextLine = 12;
-		TownerId = TOWN_STORY;
-		OldActiveStore = TalkID::Storyteller;
-		StartStore(TalkID::Gossip);
-		break;
-	case 12:
 		if (gCainMercMenu) {
 			HireMercenary(MyPlayerId, MercType::Vanguard);
 			gCainMercMenu = false;
@@ -2031,9 +2025,6 @@ void StorytellerEnter()
 		} else {
 			ActiveStore = TalkID::None;
 		}
-		break;
-	case 18:
-		ActiveStore = TalkID::None;
 		break;
 	}
 }
