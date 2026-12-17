@@ -7,6 +7,7 @@
 #include "engine/random.hpp"
 #include "cursor.h"
 #include "inv.h"
+#include "stores.h"
 #include "items.h"
 #include "missiles.h"
 #include "monster.h"
