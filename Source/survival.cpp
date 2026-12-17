@@ -539,8 +539,8 @@ static void UpdateMercSkills(Player &player)
 	// Acolyte passive heal/mana pulse when near the player
 	if (gSurvival.merc.type == MercType::Acolyte && merc->position.tile.WalkingDistance(player.position.tile) <= 6) {
 		const int healAmount = 8 + gSurvival.merc.level * 2;
-		const Fixed26_6 heal { healAmount };
-		const Fixed26_6 manaHeal { healAmount / 2 };
+		const Fixed26_6 heal = Fixed26_6::fromInt(healAmount);
+		const Fixed26_6 manaHeal = Fixed26_6::fromInt(healAmount / 2);
 		player._pHitPoints = std::min(player._pMaxHP, player._pHitPoints + heal);
 		player._pHPBase = std::min(player._pMaxHPBase, player._pHPBase + heal);
 		player._pMana = std::min(player._pMaxMana, player._pMana + manaHeal);
