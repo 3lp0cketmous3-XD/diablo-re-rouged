@@ -133,7 +133,7 @@ void GamemenuDevGodMode(bool /*bActivate*/)
 			player._pInvincible = gSurvival.godMode;
 			if (gSurvival.godMode) {
 				player._pHitPoints = player._pMaxHP;
-				player._pHitBase = player._pMaxHPBase;
+				player._pHPBase = player._pMaxHPBase;
 				player._pMana = player._pMaxMana;
 				player._pManaBase = player._pMaxManaBase;
 			}
@@ -185,7 +185,7 @@ void GamemenuDevFullHeal(bool /*bActivate*/)
 {
 	Player &player = *MyPlayer;
 	player._pHitPoints = player._pMaxHP;
-	player._pHitBase = player._pMaxHPBase;
+	player._pHPBase = player._pMaxHPBase;
 	player._pMana = player._pMaxMana;
 	player._pManaBase = player._pMaxManaBase;
 	PlaySFX(SfxID::MenuMove);
