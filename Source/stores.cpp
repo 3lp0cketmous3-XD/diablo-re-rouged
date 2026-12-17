@@ -1107,14 +1107,14 @@ void StartStoryteller()
 	AddSText(0, 9, _("Would you like to:"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddTalkMenuEntry(12, FormatRuntime(_("Talk to {:s}"), GetTownerShortName(TOWN_STORY)));
 	if (gCainMercMenu) {
-		AddSText(0, 5, _("Many a mercenary for hire has passed through Tristram."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
-		AddSText(0, 6, _("Light two lanterns at the end of the road to signal"), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
-		AddSText(0, 7, _("their return... for compensation, of course."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+		AddSText(0, 4, _("Many a sellsword passed through."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+		AddSText(0, 6, _("Light two lanterns at road's end"), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+		AddSText(0, 8, _("for their return... for a price."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
 		AddMenuEntry(12, _("Hire The Vanguard (500g)"));
 		AddMenuEntry(14, _("Hire The Ranger (650g)"));
 		AddMenuEntry(16, _("Hire The Acolyte (800g)"));
 		AddMenuEntry(18, _("Back"));
-		AddSLine(9);
+		AddSLine(10);
 		return;
 	}
 	AddMenuEntry(14, _("Identify an item"));

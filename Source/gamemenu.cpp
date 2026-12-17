@@ -53,6 +53,8 @@ void GamemenuDevAddEssence(bool bActivate);
 void GamemenuDevStarterKit(bool bActivate);
 void GamemenuDevFullHeal(bool bActivate);
 void GamemenuDevMerc(bool bActivate);
+void GamemenuDevGold(bool bActivate);
+void GamemenuDevMenu2(bool bActivate);
 void GamemenuMusicVolume(bool bActivate);
 void GamemenuSoundVolume(bool bActivate);
 void GamemenuBrightness(bool bActivate);
@@ -105,15 +107,22 @@ const char *const SoundToggleNames[] = {
 };
 
 TMenuItem sgDevMenu[] = {
-	{ GMENU_ENABLED, "God Mode: OFF",               &GamemenuDevGodMode    },
-	{ GMENU_ENABLED, "Open Arena Portal",           &GamemenuDevOpenArena  },
-	{ GMENU_ENABLED, "Start / Next Wave",           &GamemenuDevNextWave   },
-	{ GMENU_ENABLED, "+500 Soul & +5 Boss Essence", &GamemenuDevAddEssence },
-	{ GMENU_ENABLED, "Give War Scroll & Anvil",     &GamemenuDevStarterKit },
-	{ GMENU_ENABLED, "Full Heal & Mana",            &GamemenuDevFullHeal   },
-	{ GMENU_ENABLED, "Summon / Revive Vanguard",    &GamemenuDevMerc       },
-	{ GMENU_ENABLED, N_("Previous Menu"),           &GamemenuPrevious      },
-	{ GMENU_ENABLED, nullptr,                       nullptr                },
+	{ GMENU_ENABLED, "God Mode: OFF",     &GamemenuDevGodMode   },
+	{ GMENU_ENABLED, "Open Arena Portal", &GamemenuDevOpenArena },
+	{ GMENU_ENABLED, "Start / Next Wave", &GamemenuDevNextWave  },
+	{ GMENU_ENABLED, "Full Heal & Mana",  &GamemenuDevFullHeal  },
+	{ GMENU_ENABLED, "More Cheats ->",    &GamemenuDevMenu2     },
+	{ GMENU_ENABLED, N_("Previous Menu"), &GamemenuPrevious     },
+	{ GMENU_ENABLED, nullptr,             nullptr               },
+};
+
+TMenuItem sgDevMenu2[] = {
+	{ GMENU_ENABLED, "+5000 Gold",         &GamemenuDevGold       },
+	{ GMENU_ENABLED, "+500 Soul / +5 Boss",&GamemenuDevAddEssence },
+	{ GMENU_ENABLED, "War Scroll & Anvil", &GamemenuDevStarterKit },
+	{ GMENU_ENABLED, "Summon / Revive",    &GamemenuDevMerc       },
+	{ GMENU_ENABLED, "<- Back",            &GamemenuDevMenu       },
+	{ GMENU_ENABLED, nullptr,              nullptr                },
 };
 
 void GamemenuUpdateDev()
@@ -206,6 +215,18 @@ void GamemenuDevMerc(bool /*bActivate*/)
 	}
 	PlaySFX(SfxID::MenuMove);
 	gamemenu_off();
+}
+
+void GamemenuDevGold(bool /*bActivate*/)
+{
+	MyPlayer->_pGold += 5000;
+	PlaySFX(SfxID::MenuMove);
+	gamemenu_off();
+}
+
+void GamemenuDevMenu2(bool /*bActivate*/)
+{
+	gmenu_set_items(sgDevMenu2, nullptr);
 }
 
 void GamemenuUpdateSingle()
