@@ -538,11 +538,13 @@ static void UpdateMercSkills(Player &player)
 
 	// Acolyte passive heal/mana pulse when near the player
 	if (gSurvival.merc.type == MercType::Acolyte && merc->position.tile.WalkingDistance(player.position.tile) <= 6) {
-		const int heal = (8 + gSurvival.merc.level * 2) << 6;
+		const int healAmount = 8 + gSurvival.merc.level * 2;
+		const Fixed26_6 heal { healAmount };
+		const Fixed26_6 manaHeal { healAmount / 2 };
 		player._pHitPoints = std::min(player._pMaxHP, player._pHitPoints + heal);
 		player._pHPBase = std::min(player._pMaxHPBase, player._pHPBase + heal);
-		player._pMana = std::min(player._pMaxMana, player._pMana + (heal / 2));
-		player._pManaBase = std::min(player._pMaxManaBase, player._pManaBase + (heal / 2));
+		player._pMana = std::min(player._pMaxMana, player._pMana + manaHeal);
+		player._pManaBase = std::min(player._pMaxManaBase, player._pManaBase + manaHeal);
 	}
 
 	if (gSurvival.merc.type == MercType::Vanguard) {
@@ -552,7 +554,7 @@ static void UpdateMercSkills(Player &player)
 	// Find nearest live non-ally enemy
 	Monster *target = nullptr;
 	int bestDist = (gSurvival.merc.type == MercType::Ranger) ? 11 : 10;
-	for (int i = 0; i < ActiveMonsterCount; ++i) {
+	for (size_t i = 0; i < ActiveMonsterCount; ++i) {
 		Monster &m = Monsters[ActiveMonsters[i]];
 		if (m.hitPoints <= 0 || m.ai == MonsterAIID::Golem || m.getId() == merc->getId()) {
 			continue;
