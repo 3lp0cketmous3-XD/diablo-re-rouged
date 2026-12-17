@@ -24,6 +24,20 @@ enum class CorruptionType : uint8_t {
 	StatInversion
 };
 
+enum class MercType : uint8_t {
+	None = 0,
+	Vanguard,
+	Ranger,
+	Acolyte
+};
+
+struct MercState {
+	MercType type = MercType::None;
+	bool alive = false;
+	int level = 1;
+	int xp = 0;
+};
+
 struct SurvivalSession {
 	bool enabled = false;
 	bool godMode = false;
@@ -34,6 +48,7 @@ struct SurvivalSession {
 	int surgeCooldownTicks = 0;
 	int monstersRemaining = 0;
 	Point arenaCenter = { 48, 48 };
+	MercState merc;
 };
 
 extern SurvivalSession gSurvival;
@@ -53,5 +68,12 @@ int GetRerollEssenceCost(const Item &item);
 bool ForgeOrOverchargeItem(int playerId, Item &item, std::string &outMessage);
 bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage);
 bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string &outMessage);
+
+// Mercenary Helpers
+const char *GetMercName(MercType type);
+int GetMercHireCost(MercType type);
+bool HireMercenary(int playerId, MercType type);
+bool ReviveMercenary(int playerId);
+void SpawnMercForPlayer(const Player &player);
 
 } // namespace devilution

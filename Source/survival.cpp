@@ -219,6 +219,9 @@ void ProcessSurvivalTick()
 			}
 		}
 	}
+	if (leveltype != DTYPE_TOWN && gSurvival.merc.type != MercType::None && gSurvival.merc.alive) {
+		SpawnMercForPlayer(*MyPlayer);
+	}
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
 		return;
 	}
@@ -481,6 +484,116 @@ bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string 
 		item._iPLDex += 10;
 		outMessage = "Infused: Swiftness!";
 		break;
+	}
+	return true;
+}
+
+
+const char *GetMercName(MercType type)
+{
+	switch (type) {
+	case MercType::Vanguard:
+		return "The Vanguard";
+	case MercType::Ranger:
+		return "The Ranger";
+	case MercType::Acolyte:
+		return "The Acolyte";
+	default:
+		return "None";
+	}
+}
+
+int GetMercHireCost(MercType type)
+{
+	switch (type) {
+	case MercType::Vanguard:
+		return 500;
+	case MercType::Ranger:
+		return 650;
+	case MercType::Acolyte:
+		return 800;
+	default:
+		return 0;
+	}
+}
+
+void SpawnMercForPlayer(const Player &player)
+{
+	if (gSurvival.merc.type == MercType::None || !gSurvival.merc.alive) {
+		return;
+	}
+	Monster *existing = FindGolemForPlayer(player);
+	if (existing != nullptr) {
+		return;
+	}
+	const uint8_t effectiveLevel = static_cast<uint8_t>(std::clamp(gSurvival.merc.level, 1, 20));
+	SpawnGolem(player, player.position.tile, effectiveLevel);
+	Monster *merc = FindGolemForPlayer(player);
+	if (merc == nullptr) {
+		return;
+	}
+	switch (gSurvival.merc.type) {
+	case MercType::Vanguard:
+		merc->maxHitPoints = (merc->maxHitPoints * 3) / 2;
+		merc->hitPoints = merc->maxHitPoints;
+		merc->armorClass += 15 + gSurvival.merc.level * 2;
+		break;
+	case MercType::Ranger:
+		merc->minDamage += 3 + gSurvival.merc.level;
+		merc->maxDamage += 6 + gSurvival.merc.level * 2;
+		merc->toHit += 20;
+		break;
+	case MercType::Acolyte:
+		merc->maxHitPoints = (merc->maxHitPoints * 5) / 4;
+		merc->hitPoints = merc->maxHitPoints;
+		merc->minDamage += 2 + gSurvival.merc.level;
+		merc->maxDamage += 5 + gSurvival.merc.level;
+		break;
+	default:
+		break;
+	}
+}
+
+bool HireMercenary(int playerId, MercType type)
+{
+	if (type == MercType::None) {
+		return false;
+	}
+	Player &player = Players[playerId];
+	const int cost = GetMercHireCost(type);
+	if (player._pGold < cost && !gSurvival.godMode) {
+		return false;
+	}
+	if (!gSurvival.godMode) {
+		player._pGold -= cost;
+	}
+	gSurvival.merc.type = type;
+	gSurvival.merc.alive = true;
+	if (gSurvival.merc.level < 1) {
+		gSurvival.merc.level = 1;
+	}
+	if (leveltype != DTYPE_TOWN) {
+		SpawnMercForPlayer(player);
+	}
+	return true;
+}
+
+bool ReviveMercenary(int playerId)
+{
+	if (gSurvival.merc.type == MercType::None) {
+		return false;
+	}
+	Player &player = Players[playerId];
+	const int cost = 250;
+	if (player._pGold < cost && !gSurvival.godMode) {
+		return false;
+	}
+	if (!gSurvival.godMode) {
+		player._pGold -= cost;
+	}
+	gSurvival.merc.alive = true;
+	if (leveltype != DTYPE_TOWN) {
+		SpawnMercForPlayer(player);
 	}
 	return true;
 }

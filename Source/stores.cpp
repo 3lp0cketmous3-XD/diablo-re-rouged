@@ -1097,6 +1097,8 @@ void StartHealerBuy()
 	NumTextLines = std::max(CurrentItemIndex - 4, 0);
 }
 
+static bool gCainMercMenu = false;
+
 void StartStoryteller()
 {
 	IsTextFullSize = false;
@@ -1104,7 +1106,19 @@ void StartStoryteller()
 	AddSText(0, 2, _("The Town Elder"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 9, _("Would you like to:"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddTalkMenuEntry(12, FormatRuntime(_("Talk to {:s}"), GetTownerShortName(TOWN_STORY)));
+	if (gCainMercMenu) {
+		AddSText(0, 5, _("Many a mercenary for hire has passed through Tristram."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+		AddSText(0, 6, _("Light two lanterns at the end of the road to signal"), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+		AddSText(0, 7, _("their return... for compensation, of course."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+		AddMenuEntry(12, _("Hire The Vanguard (500g)"));
+		AddMenuEntry(14, _("Hire The Ranger (650g)"));
+		AddMenuEntry(16, _("Hire The Acolyte (800g)"));
+		AddMenuEntry(18, _("Back"));
+		AddSLine(9);
+		return;
+	}
 	AddMenuEntry(14, _("Identify an item"));
+	AddMenuEntry(16, _("Hire Mercenary"));
 	AddMenuEntry(18, _("Say goodbye"));
 	AddSLine(5);
 }
@@ -1981,8 +1995,42 @@ void StorytellerEnter()
 		OldActiveStore = TalkID::Storyteller;
 		StartStore(TalkID::Gossip);
 		break;
+	case 12:
+		if (gCainMercMenu) {
+			HireMercenary(MyPlayerId, MercType::Vanguard);
+			gCainMercMenu = false;
+			StartStore(TalkID::Storyteller);
+			break;
+		}
+		OldActiveStore = TalkID::Storyteller;
+		StartStore(TalkID::Gossip);
+		break;
 	case 14:
+		if (gCainMercMenu) {
+			HireMercenary(MyPlayerId, MercType::Ranger);
+			gCainMercMenu = false;
+			StartStore(TalkID::Storyteller);
+			break;
+		}
 		StartStore(TalkID::StorytellerIdentify);
+		break;
+	case 16:
+		if (gCainMercMenu) {
+			HireMercenary(MyPlayerId, MercType::Acolyte);
+			gCainMercMenu = false;
+			StartStore(TalkID::Storyteller);
+		} else {
+			gCainMercMenu = true;
+			StartStore(TalkID::Storyteller);
+		}
+		break;
+	case 18:
+		if (gCainMercMenu) {
+			gCainMercMenu = false;
+			StartStore(TalkID::Storyteller);
+		} else {
+			ActiveStore = TalkID::None;
+		}
 		break;
 	case 18:
 		ActiveStore = TalkID::None;

@@ -52,6 +52,7 @@ void GamemenuDevNextWave(bool bActivate);
 void GamemenuDevAddEssence(bool bActivate);
 void GamemenuDevStarterKit(bool bActivate);
 void GamemenuDevFullHeal(bool bActivate);
+void GamemenuDevMerc(bool bActivate);
 void GamemenuMusicVolume(bool bActivate);
 void GamemenuSoundVolume(bool bActivate);
 void GamemenuBrightness(bool bActivate);
@@ -110,6 +111,7 @@ TMenuItem sgDevMenu[] = {
 	{ GMENU_ENABLED, "+500 Soul & +5 Boss Essence", &GamemenuDevAddEssence },
 	{ GMENU_ENABLED, "Give War Scroll & Anvil",     &GamemenuDevStarterKit },
 	{ GMENU_ENABLED, "Full Heal & Mana",            &GamemenuDevFullHeal   },
+	{ GMENU_ENABLED, "Summon / Revive Vanguard",    &GamemenuDevMerc       },
 	{ GMENU_ENABLED, N_("Previous Menu"),           &GamemenuPrevious      },
 	{ GMENU_ENABLED, nullptr,                       nullptr                },
 };
@@ -188,6 +190,20 @@ void GamemenuDevFullHeal(bool /*bActivate*/)
 	player._pHPBase = player._pMaxHPBase;
 	player._pMana = player._pMaxMana;
 	player._pManaBase = player._pMaxManaBase;
+	PlaySFX(SfxID::MenuMove);
+	gamemenu_off();
+}
+
+void GamemenuDevMerc(bool /*bActivate*/)
+{
+	if (gSurvival.merc.type == MercType::None) {
+		HireMercenary(MyPlayerId, MercType::Vanguard);
+	} else {
+		ReviveMercenary(MyPlayerId);
+	}
+	if (leveltype != DTYPE_TOWN) {
+		SpawnMercForPlayer(*MyPlayer);
+	}
 	PlaySFX(SfxID::MenuMove);
 	gamemenu_off();
 }
