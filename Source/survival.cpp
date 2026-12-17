@@ -528,8 +528,16 @@ void SpawnMercForPlayer(const Player &player)
 		return;
 	}
 	const uint8_t effectiveLevel = static_cast<uint8_t>(std::clamp(gSurvival.merc.level, 1, 20));
-	Point spawnPos = player.position.tile + Displacement { 1, 0 };
-	SpawnGolem(player, spawnPos, effectiveLevel);
+	static const Displacement offsets[] = {
+		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
+		{ 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 },
+	};
+	for (const Displacement &off : offsets) {
+		SpawnGolem(player, player.position.tile + off, effectiveLevel);
+		if (FindGolemForPlayer(player) != nullptr) {
+			break;
+		}
+	}
 	Monster *merc = FindGolemForPlayer(player);
 	if (merc == nullptr) {
 		return;
@@ -568,6 +576,7 @@ bool HireMercenary(int playerId, MercType type)
 	}
 	if (!gSurvival.godMode) {
 		TakePlrsMoney(cost);
+		player._pGold = CalculateGold(player);
 	}
 	gSurvival.merc.type = type;
 	gSurvival.merc.alive = true;
@@ -592,6 +601,7 @@ bool ReviveMercenary(int playerId)
 	}
 	if (!gSurvival.godMode) {
 		TakePlrsMoney(cost);
+		player._pGold = CalculateGold(player);
 	}
 	gSurvival.merc.alive = true;
 	if (leveltype != DTYPE_TOWN) {
