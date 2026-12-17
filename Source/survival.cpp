@@ -518,6 +518,61 @@ int GetMercHireCost(MercType type)
 	}
 }
 
+static void UpdateMercSkills(Player &player)
+{
+	if (gSurvival.merc.type == MercType::None || !gSurvival.merc.alive || leveltype == DTYPE_TOWN) {
+		return;
+	}
+	Monster *merc = FindGolemForPlayer(player);
+	if (merc == nullptr || merc->hitPoints <= 0) {
+		return;
+	}
+	static int mercSkillTicks = 0;
+	++mercSkillTicks;
+
+	const int cooldown = (gSurvival.merc.type == MercType::Ranger) ? 40 : 60;
+	if (mercSkillTicks < cooldown) {
+		return;
+	}
+	mercSkillTicks = 0;
+
+	// Acolyte passive heal/mana pulse when near the player
+	if (gSurvival.merc.type == MercType::Acolyte && merc->position.tile.WalkingDistance(player.position.tile) <= 6) {
+		const int heal = (8 + gSurvival.merc.level * 2) << 6;
+		player._pHitPoints = std::min(player._pMaxHP, player._pHitPoints + heal);
+		player._pHPBase = std::min(player._pMaxHPBase, player._pHPBase + heal);
+		player._pMana = std::min(player._pMaxMana, player._pMana + (heal / 2));
+		player._pManaBase = std::min(player._pMaxManaBase, player._pManaBase + (heal / 2));
+	}
+
+	if (gSurvival.merc.type == MercType::Vanguard) {
+		return;
+	}
+
+	// Find nearest live non-ally enemy
+	Monster *target = nullptr;
+	int bestDist = (gSurvival.merc.type == MercType::Ranger) ? 11 : 10;
+	for (int i = 0; i < ActiveMonsterCount; ++i) {
+		Monster &m = Monsters[ActiveMonsters[i]];
+		if (m.hitPoints <= 0 || m.ai == MonsterAIID::Golem || m.getId() == merc->getId()) {
+			continue;
+		}
+		const int dist = merc->position.tile.WalkingDistance(m.position.tile);
+		if (dist < bestDist) {
+			bestDist = dist;
+			target = &m;
+		}
+	}
+	if (target == nullptr) {
+		return;
+	}
+
+	const Direction dir = GetDirection(merc->position.tile, target->position.tile);
+	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Firebolt : MissileID::Arrow;
+	const int spllvl = std::clamp(gSurvival.merc.level / 2 + 1, 1, 15);
+	AddMissile(merc->position.tile, target->position.tile, dir, missile, TARGET_MONSTERS, player, 0, spllvl);
+}
+
 void SpawnMercForPlayer(const Player &player)
 {
 	if (gSurvival.merc.type == MercType::None || !gSurvival.merc.alive) {
@@ -585,6 +640,7 @@ bool HireMercenary(int playerId, MercType type)
 	}
 	if (leveltype != DTYPE_TOWN) {
 		SpawnMercForPlayer(player);
+		UpdateMercSkills(player);
 	}
 	return true;
 }
