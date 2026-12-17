@@ -220,13 +220,11 @@ void GamemenuDevMerc(bool /*bActivate*/)
 void GamemenuDevGold(bool /*bActivate*/)
 {
 	Player &player = *MyPlayer;
-	Item gold;
-	SetItemData(gold, IDI_GOLD);
+	Item gold {};
+	InitializeItem(gold, IDI_GOLD);
 	gold._ivalue = 5000;
 	gold._iCurs = ICURS_GOLD_LARGE;
-	if (!AutoPlaceItemInInventory(player, gold, true)) {
-		CreateItem(gold, player.position.tile);
-	}
+	AutoPlaceItemInInventory(player, gold, true);
 	player._pGold = CalculateGold(player);
 	PlaySFX(SfxID::MenuMove);
 	gamemenu_off();
