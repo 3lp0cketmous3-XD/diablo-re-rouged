@@ -219,7 +219,7 @@ void ProcessSurvivalTick()
 			}
 		}
 	}
-	if (leveltype != DTYPE_TOWN && gSurvival.enabled && (gSurvival.state == SurvivalState::PrepPhase || gSurvival.state == SurvivalState::WaveActive) && gSurvival.merc.type != MercType::None && gSurvival.merc.alive) {
+	if (leveltype != DTYPE_TOWN && gSurvival.enabled && (gSurvival.state != SurvivalState::Inactive && gSurvival.state != SurvivalState::GameOver) && gSurvival.merc.type != MercType::None && gSurvival.merc.alive) {
 		SpawnMercForPlayer(*MyPlayer);
 	}
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
