@@ -530,7 +530,7 @@ static void UpdateMercSkills(Player &player)
 	static int mercSkillTicks = 0;
 	++mercSkillTicks;
 
-	const int cooldown = (gSurvival.merc.type == MercType::Ranger) ? 40 : 60;
+	const int cooldown = (gSurvival.merc.type == MercType::Ranger) ? 30 : 30;
 	if (mercSkillTicks < cooldown) {
 		return;
 	}
@@ -553,7 +553,7 @@ static void UpdateMercSkills(Player &player)
 
 	// Find nearest live non-ally enemy
 	Monster *target = nullptr;
-	int bestDist = (gSurvival.merc.type == MercType::Ranger) ? 11 : 10;
+	int bestDist = 12;
 	for (size_t i = 0; i < ActiveMonsterCount; ++i) {
 		Monster &m = Monsters[ActiveMonsters[i]];
 		if (m.hitPoints <= 0 || m.ai == MonsterAIID::Golem || m.getId() == merc->getId()) {
@@ -570,7 +570,7 @@ static void UpdateMercSkills(Player &player)
 	}
 
 	const Direction dir = GetDirection(merc->position.tile, target->position.tile);
-	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Firebolt : MissileID::Arrow;
+	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Fireball : MissileID::Arrow;
 	const int spllvl = std::clamp(gSurvival.merc.level / 2 + 1, 1, 15);
 	AddMissile(merc->position.tile, target->position.tile, dir, missile, TARGET_MONSTERS, player, 0, spllvl);
 }
