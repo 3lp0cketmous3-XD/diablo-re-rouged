@@ -541,7 +541,7 @@ void SpawnMercForPlayer(const Player &player)
 	case MercType::Ranger:
 		merc->minDamage += 3 + gSurvival.merc.level;
 		merc->maxDamage += 6 + gSurvival.merc.level * 2;
-		merc->toHit += 20;
+		merc->armorClass += 10;
 		break;
 	case MercType::Acolyte:
 		merc->maxHitPoints = (merc->maxHitPoints * 5) / 4;
