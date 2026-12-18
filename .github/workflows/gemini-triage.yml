@@ -1,0 +1,22 @@
+name: Gemini Build Triage
+on:
+  workflow_run:
+    workflows: ["Android"]
+    types: [completed]
+
+jobs:
+  triage:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-gemini/run-gemini-cli@v0
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          prompt: |
+            The Android workflow run ${{ github.event.workflow_run.id }} failed.
+            Summarize the exact compiler error and propose the minimal C++ fix.
