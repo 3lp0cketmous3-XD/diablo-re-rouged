@@ -9,14 +9,49 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       issues: write
-      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-gemini/run-gemini-cli@v0
-        with:
-          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
-          prompt: |
-            The Android workflow run ${{ github.event.workflow_run.id }} failed.
-            Summarize the exact compiler error and propose the minimal C++ fix.
+      - name: Grab failed Android build log
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run view ${{ github.event.workflow_run.id }} --repo ${{ github.repository }} --log-failed | grep -iE "error:|FAILED:|undefined reference" -C 2 | tail -n 80 > build_error.txt
+          cat build_error.txt
+
+      - name: Ask Gemini for the fix
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - << 'PYEOF'
+          import json, os, urllib.request
+
+          with open("build_error.txt") as f:
+              log = f.read().strip()
+
+          if not log:
+              log = "No error lines matched; check the workflow log."
+
+          prompt = (
+              "This Android C++ DevilutionX build failed. "
+              "Summarize the exact compiler error(s) and give the minimal C++ fix:\n\n"
+              + log
+          )
+
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={os.environ['GEMINI_API_KEY']}"
+          req = urllib.request.Request(
+              url,
+              data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urllib.request.urlopen(req) as resp:
+              data = json.loads(resp.read().decode())
+
+          text = data["candidates"][0]["content"]["parts"][0]["text"]
+          with open("gemini_fix.md", "w") as f:
+              f.write(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Gemini Build Triage\n\n" + text + "\n")
+          print(text)
+          PYEOF
