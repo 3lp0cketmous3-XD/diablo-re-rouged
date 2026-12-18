@@ -379,8 +379,58 @@ void DrawMissile(const Surface &out, WorldTilePosition tilePosition, Point targe
  * @param targetBufferPosition Output buffer coordinates
  * @param monster Monster reference
  */
+static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const Monster &monster, int lightTableIndex)
+{
+	if (monster.ai != MonsterAIID::Golem || gSurvival.merc.type == MercType::None) {
+		return false;
+	}
+
+	static OptionalOwnedClxSpriteSheet sVanguardSheet;
+	static OptionalOwnedClxSpriteSheet sRangerSheet;
+	static OptionalOwnedClxSpriteSheet sAcolyteSheet;
+	static bool sAttemptedLoad = false;
+
+	if (!sAttemptedLoad) {
+		sAttemptedLoad = true;
+		sVanguardSheet = LoadOptionalClxSpriteSheet("plrgfx\\warrior\\wla\\wlast.cl2");
+		sRangerSheet = LoadOptionalClxSpriteSheet("plrgfx\\rogue\\rla\\rlast.cl2");
+		sAcolyteSheet = LoadOptionalClxSpriteSheet("plrgfx\\sorcerer\\sla\\slast.cl2");
+	}
+
+	const OptionalOwnedClxSpriteSheet *sheet = nullptr;
+	switch (gSurvival.merc.type) {
+	case MercType::Vanguard:
+		sheet = &sVanguardSheet;
+		break;
+	case MercType::Ranger:
+		sheet = &sRangerSheet;
+		break;
+	case MercType::Acolyte:
+		sheet = &sAcolyteSheet;
+		break;
+	default:
+		return false;
+	}
+
+	if (!sheet || !*sheet) {
+		return false;
+	}
+
+	const ClxSpriteList list = (**sheet)[static_cast<size_t>(monster.direction) % 8];
+	const size_t frameCount = list.size();
+	if (frameCount == 0) {
+		return false;
+	}
+	const ClxSprite sprite = list[static_cast<size_t>(monster.animInfo.currentFrame) % frameCount];
+	ClxDrawLight(out, targetBufferPosition, sprite, lightTableIndex);
+	return true;
+}
+
 void DrawMonster(const Surface &out, Point tilePosition, Point targetBufferPosition, const Monster &monster, int lightTableIndex)
 {
+	if (DrawMercAsHero(out, targetBufferPosition, monster, lightTableIndex)) {
+		return;
+	}
 	if (!monster.animInfo.sprites) {
 		Log("Draw Monster \"{}\": NULL Cel Buffer", monster.name());
 		return;
