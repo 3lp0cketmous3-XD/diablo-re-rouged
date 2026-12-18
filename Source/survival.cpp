@@ -207,6 +207,8 @@ void ActivateEndlessWarScroll(int playerId)
 	}
 }
 
+static void UpdateMercSkills(Player &player);
+
 void ProcessSurvivalTick()
 {
 	if (gSurvival.godMode) {
@@ -289,6 +291,9 @@ void ProcessSurvivalTick()
 
 	default:
 		break;
+	}
+	if (MyPlayer != nullptr) {
+		UpdateMercSkills(*MyPlayer);
 	}
 }
 
