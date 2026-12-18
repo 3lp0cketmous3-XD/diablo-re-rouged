@@ -1,3 +1,4 @@
+#include "engine/load_clx.hpp"
 /**
  * @file scrollrt.cpp
  *
@@ -416,7 +417,7 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	const ClxSpriteList list = sheet->sheet()[static_cast<size_t>(monster.direction) % 8];
+	const ClxSpriteList list = (**sheet).sheet()[static_cast<size_t>(monster.direction) % 8];
 	const size_t frameCount = list.numSprites();
 	if (frameCount == 0) {
 		return false;
