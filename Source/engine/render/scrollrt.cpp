@@ -1,4 +1,4 @@
-#include "engine/load_clx.hpp"
+#include "engine/load_cl2.hpp"
 /**
  * @file scrollrt.cpp
  *
@@ -386,19 +386,19 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	static OptionalOwnedClxSpriteListOrSheet sVanguardSheet;
-	static OptionalOwnedClxSpriteListOrSheet sRangerSheet;
-	static OptionalOwnedClxSpriteListOrSheet sAcolyteSheet;
+	static OwnedClxSpriteSheet sVanguardSheet;
+	static OwnedClxSpriteSheet sRangerSheet;
+	static OwnedClxSpriteSheet sAcolyteSheet;
 	static bool sAttemptedLoad = false;
 
 	if (!sAttemptedLoad) {
 		sAttemptedLoad = true;
-		sVanguardSheet = LoadOptionalClxListOrSheet("plrgfx\\warrior\\wla\\wlast.cl2");
-		sRangerSheet = LoadOptionalClxListOrSheet("plrgfx\\rogue\\rla\\rlast.cl2");
-		sAcolyteSheet = LoadOptionalClxListOrSheet("plrgfx\\sorcerer\\sla\\slast.cl2");
+		sVanguardSheet = LoadCl2Sheet("plrgfx\\warrior\\wla\\wlaas", 96);
+		sRangerSheet = LoadCl2Sheet("plrgfx\\rogue\\rla\\rlaas", 96);
+		sAcolyteSheet = LoadCl2Sheet("plrgfx\\sorcerer\\sla\\slaas", 96);
 	}
 
-	const OptionalOwnedClxSpriteListOrSheet *sheet = nullptr;
+	const OwnedClxSpriteSheet *sheet = nullptr;
 	switch (gSurvival.merc.type) {
 	case MercType::Vanguard:
 		sheet = &sVanguardSheet;
@@ -417,13 +417,13 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	const ClxSpriteList list = (**sheet).sheet()[static_cast<size_t>(monster.direction) % 8];
+	const ClxSpriteList list = (*sheet)[static_cast<size_t>(monster.direction) % 8];
 	const size_t frameCount = list.numSprites();
 	if (frameCount == 0) {
 		return false;
 	}
 	const ClxSprite sprite = list[static_cast<size_t>(monster.animInfo.currentFrame) % frameCount];
-	ClxDrawLight(out, targetBufferPosition, sprite, lightTableIndex);
+	ClxDrawLight(out, targetBufferPosition, sprite, std::max(lightTableIndex - 5, 0));
 	return true;
 }
 
@@ -453,7 +453,7 @@ void DrawMonster(const Surface &out, Point tilePosition, Point targetBufferPosit
 	if (trn != nullptr)
 		ClxDrawTRN(out, targetBufferPosition, sprite, trn);
 	else
-		ClxDrawLight(out, targetBufferPosition, sprite, lightTableIndex);
+		ClxDrawLight(out, targetBufferPosition, sprite, std::max(lightTableIndex - 5, 0));
 }
 
 /**
