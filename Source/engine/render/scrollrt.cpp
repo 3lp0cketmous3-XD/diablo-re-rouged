@@ -386,9 +386,9 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	static OwnedClxSpriteSheet sVanguardSheet;
-	static OwnedClxSpriteSheet sRangerSheet;
-	static OwnedClxSpriteSheet sAcolyteSheet;
+	static std::optional<OwnedClxSpriteSheet> sVanguardSheet;
+	static std::optional<OwnedClxSpriteSheet> sRangerSheet;
+	static std::optional<OwnedClxSpriteSheet> sAcolyteSheet;
 	static bool sAttemptedLoad = false;
 
 	if (!sAttemptedLoad) {
@@ -398,7 +398,7 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		sAcolyteSheet = LoadCl2Sheet("plrgfx\\sorcerer\\sla\\slaas", 96);
 	}
 
-	const OwnedClxSpriteSheet *sheet = nullptr;
+	const std::optional<OwnedClxSpriteSheet> *sheet = nullptr;
 	switch (gSurvival.merc.type) {
 	case MercType::Vanguard:
 		sheet = &sVanguardSheet;
@@ -417,7 +417,7 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	const ClxSpriteList list = (*sheet)[static_cast<size_t>(monster.direction) % 8];
+	const ClxSpriteList list = (**sheet)[static_cast<size_t>(monster.direction) % 8];
 	const size_t frameCount = list.numSprites();
 	if (frameCount == 0) {
 		return false;
@@ -453,7 +453,7 @@ void DrawMonster(const Surface &out, Point tilePosition, Point targetBufferPosit
 	if (trn != nullptr)
 		ClxDrawTRN(out, targetBufferPosition, sprite, trn);
 	else
-		ClxDrawLight(out, targetBufferPosition, sprite, std::max(lightTableIndex - 5, 0));
+		ClxDrawLight(out, targetBufferPosition, sprite, lightTableIndex);
 }
 
 /**
