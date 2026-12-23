@@ -395,7 +395,7 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		sAttemptedLoad = true;
 		sVanguardSheet = LoadCl2Sheet("plrgfx\\warrior\\wla\\wlaas", 96);
 		sRangerSheet = LoadCl2Sheet("plrgfx\\rogue\\rla\\rlaas", 96);
-		sAcolyteSheet = LoadCl2Sheet("plrgfx\\sorcerer\\sla\\slaas", 96);
+		sAcolyteSheet = LoadCl2Sheet("plrgfx\\sorceror\\sla\\slaas", 96);
 	}
 
 	const std::optional<OwnedClxSpriteSheet> *sheet = nullptr;
