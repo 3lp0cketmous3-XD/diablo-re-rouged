@@ -41,6 +41,9 @@ int CountAliveMonsters()
 	int alive = 0;
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
 		int mi = ActiveMonsters[i];
+		if (mi < MAX_PLRS || Monsters[mi].ai == MonsterAIID::Golem) {
+			continue;
+		}
 		if (Monsters[mi].hitPoints > Fixed26_6::fromInt(0)) {
 			alive++;
 		}
@@ -80,9 +83,19 @@ size_t PickWaveMonsterTypeIndex(int wave)
 	int typeCount = GetLoadedMonsterTypeCount();
 	if (typeCount <= 0)
 		return 0;
-	// Scales smoothly across available dungeon monster types on the floor
 	int maxIdx = std::min<int>(typeCount - 1, 1 + (wave / 2));
-	return static_cast<size_t>(GenerateRnd(maxIdx + 1));
+	for (int attempt = 0; attempt < 16; attempt++) {
+		size_t idx = static_cast<size_t>(GenerateRnd(maxIdx + 1));
+		if (LevelMonsterTypes[idx].data().ai != MonsterAIID::Golem) {
+			return idx;
+		}
+	}
+	for (int i = 0; i < typeCount; i++) {
+		if (LevelMonsterTypes[i].data().ai != MonsterAIID::Golem) {
+			return static_cast<size_t>(i);
+		}
+	}
+	return 0;
 }
 
 void SpawnHordeSurge(int wave, bool spawnBoss)

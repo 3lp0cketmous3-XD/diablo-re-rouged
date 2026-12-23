@@ -1,4 +1,5 @@
 #include "engine/load_cl2.hpp"
+#include "tables/playerdat.hpp"
 /**
  * @file scrollrt.cpp
  *
@@ -382,48 +383,107 @@ void DrawMissile(const Surface &out, WorldTilePosition tilePosition, Point targe
  */
 static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const Monster &monster, int lightTableIndex)
 {
-	if (monster.ai != MonsterAIID::Golem || gSurvival.merc.type == MercType::None) {
+	if (monster.ai != MonsterAIID::Golem || gSurvival.merc.type == MercType::None || MyPlayer == nullptr) {
+		return false;
+	}
+	if (FindGolemForPlayer(*MyPlayer) != &monster) {
 		return false;
 	}
 
-	static std::optional<OwnedClxSpriteSheet> sVanguardSheet;
-	static std::optional<OwnedClxSpriteSheet> sRangerSheet;
-	static std::optional<OwnedClxSpriteSheet> sAcolyteSheet;
-	static bool sAttemptedLoad = false;
-
-	if (!sAttemptedLoad) {
-		sAttemptedLoad = true;
-		sVanguardSheet = LoadCl2Sheet("plrgfx\\warrior\\wla\\wlaas", 96);
-		sRangerSheet = LoadCl2Sheet("plrgfx\\rogue\\rla\\rlaas", 96);
-		sAcolyteSheet = LoadCl2Sheet("plrgfx\\sorceror\\sla\\slaas", 96);
+	enum class MercAnim : size_t { Stand = 0, Walk = 1, Attack = 2, Hit = 3, Death = 4, Count = 5 };
+	MercAnim anim = MercAnim::Stand;
+	const MonsterMode mode = monster.getVisualMonsterMode();
+	if (mode == MonsterMode::Death) {
+		anim = MercAnim::Death;
+	} else if (mode == MonsterMode::HitRecovery) {
+		anim = MercAnim::Hit;
+	} else if (mode == MonsterMode::MeleeAttack || mode == MonsterMode::RangedAttack || mode == MonsterMode::SpecialMeleeAttack || mode == MonsterMode::SpecialRangedAttack) {
+		anim = MercAnim::Attack;
+	} else if (IsMonsterModeMove(mode)) {
+		anim = MercAnim::Walk;
 	}
 
-	const std::optional<OwnedClxSpriteSheet> *sheet = nullptr;
+	size_t mercIdx = 0;
+	HeroClass heroClass = HeroClass::Warrior;
+	const char *wepPrefix = "wls";
+	const char *unarmedPrefix = "wln";
 	switch (gSurvival.merc.type) {
 	case MercType::Vanguard:
-		sheet = &sVanguardSheet;
+		mercIdx = 0;
+		heroClass = HeroClass::Warrior;
+		wepPrefix = "wls";
+		unarmedPrefix = "wln";
 		break;
 	case MercType::Ranger:
-		sheet = &sRangerSheet;
+		mercIdx = 1;
+		heroClass = HeroClass::Rogue;
+		wepPrefix = "rlb";
+		unarmedPrefix = "rln";
 		break;
 	case MercType::Acolyte:
-		sheet = &sAcolyteSheet;
+		mercIdx = 2;
+		heroClass = HeroClass::Sorcerer;
+		wepPrefix = "slt";
+		unarmedPrefix = "sln";
 		break;
 	default:
 		return false;
 	}
 
-	if (!sheet || !*sheet) {
+	static std::optional<OwnedClxSpriteSheet> sMercSheets[3][static_cast<size_t>(MercAnim::Count)];
+	static bool sAttempted[3][static_cast<size_t>(MercAnim::Count)] = {};
+
+	const size_t animIdx = static_cast<size_t>(anim);
+	if (!sAttempted[mercIdx][animIdx]) {
+		sAttempted[mercIdx][animIdx] = true;
+		const PlayerSpriteData &spriteData = GetPlayerSpriteDataForClass(heroClass);
+		const char *suffix = "as";
+		const char *prefix = wepPrefix;
+		uint16_t width = spriteData.stand;
+		switch (anim) {
+		case MercAnim::Stand:
+			suffix = "as";
+			width = spriteData.stand;
+			break;
+		case MercAnim::Walk:
+			suffix = "aw";
+			width = spriteData.walk;
+			break;
+		case MercAnim::Attack:
+			suffix = "at";
+			width = (gSurvival.merc.type == MercType::Ranger) ? spriteData.bow : spriteData.attack;
+			break;
+		case MercAnim::Hit:
+			suffix = "ht";
+			width = spriteData.swHit;
+			break;
+		case MercAnim::Death:
+			suffix = "dt";
+			prefix = unarmedPrefix;
+			width = spriteData.death;
+			break;
+		default:
+			break;
+		}
+		char path[256];
+		snprintf(path, sizeof(path), "plrgfx\\%s\\%s\\%s%s", spriteData.classPath.c_str(), prefix, prefix, suffix);
+		sMercSheets[mercIdx][animIdx] = LoadCl2Sheet(path, width);
+	}
+
+	const auto &sheet = sMercSheets[mercIdx][animIdx];
+	if (!sheet) {
 		return false;
 	}
 
-	const ClxSpriteList list = (**sheet)[static_cast<size_t>(monster.direction) % 8];
+	const ClxSpriteList list = (*sheet)[static_cast<size_t>(monster.direction) % 8];
 	const size_t frameCount = list.numSprites();
 	if (frameCount == 0) {
 		return false;
 	}
 	const ClxSprite sprite = list[static_cast<size_t>(monster.animInfo.currentFrame) % frameCount];
-	ClxDrawLight(out, targetBufferPosition, sprite, std::max(lightTableIndex - 5, 0));
+	Point drawPos = targetBufferPosition;
+	drawPos.x -= (static_cast<int>(sprite.width()) - 96) / 2;
+	ClxDrawLight(out, drawPos, sprite, std::max(lightTableIndex - 5, 0));
 	return true;
 }
 
