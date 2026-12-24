@@ -433,14 +433,17 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 	static std::optional<OwnedClxSpriteSheet> sMercSheets[3][static_cast<size_t>(MercAnim::Count)];
 	static bool sAttempted[3][static_cast<size_t>(MercAnim::Count)] = {};
 
-	const size_t animIdx = static_cast<size_t>(anim);
-	if (!sAttempted[mercIdx][animIdx]) {
-		sAttempted[mercIdx][animIdx] = true;
+	auto ensureLoaded = [&](MercAnim targetAnim) {
+		const size_t idx = static_cast<size_t>(targetAnim);
+		if (sAttempted[mercIdx][idx]) {
+			return;
+		}
+		sAttempted[mercIdx][idx] = true;
 		const PlayerSpriteData &spriteData = GetPlayerSpriteDataForClass(heroClass);
 		const char *suffix = "as";
 		const char *prefix = wepPrefix;
 		uint16_t width = spriteData.stand;
-		switch (anim) {
+		switch (targetAnim) {
 		case MercAnim::Stand:
 			suffix = "as";
 			width = spriteData.stand;
@@ -451,6 +454,9 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 			break;
 		case MercAnim::Attack:
 			suffix = "at";
+			if (gSurvival.merc.type == MercType::Acolyte) {
+				prefix = unarmedPrefix;
+			}
 			width = (gSurvival.merc.type == MercType::Ranger) ? spriteData.bow : spriteData.attack;
 			break;
 		case MercAnim::Hit:
@@ -467,7 +473,17 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		}
 		char path[256];
 		snprintf(path, sizeof(path), "plrgfx\\%s\\%s\\%s%s", spriteData.classPath.c_str(), prefix, prefix, suffix);
-		sMercSheets[mercIdx][animIdx] = LoadCl2Sheet(path, width);
+		auto loaded = LoadCl2ListOrSheetWithStatus(path, PointerOrValue<uint16_t> { width });
+		if (loaded) {
+			sMercSheets[mercIdx][idx] = std::move(*loaded).sheet();
+		}
+	};
+
+	ensureLoaded(anim);
+	size_t animIdx = static_cast<size_t>(anim);
+	if (!sMercSheets[mercIdx][animIdx] && anim != MercAnim::Stand) {
+		ensureLoaded(MercAnim::Stand);
+		animIdx = static_cast<size_t>(MercAnim::Stand);
 	}
 
 	const auto &sheet = sMercSheets[mercIdx][animIdx];
