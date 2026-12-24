@@ -588,7 +588,7 @@ static void UpdateMercSkills(Player &player)
 	}
 
 	const Direction dir = GetDirection(merc->position.tile, target->position.tile);
-	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Fireball : MissileID::Arrow;
+	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Firebolt : MissileID::Arrow;
 	const int spllvl = std::clamp(gSurvival.merc.level / 2 + 1, 1, 15);
 	const int midam = 12 + gSurvival.merc.level * 4;
 	AddMissile(merc->position.tile, target->position.tile, dir, missile, TARGET_MONSTERS, player, midam, spllvl);
