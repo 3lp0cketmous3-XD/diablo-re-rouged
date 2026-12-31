@@ -4049,6 +4049,9 @@ void StartMonsterDeath(Monster &monster, const Player &player, bool sendmsg)
 
 void KillGolem(Monster &golem)
 {
+	if (MyPlayer != nullptr && FindGolemForPlayer(*MyPlayer) == &golem) {
+		gSurvival.merc.alive = false;
+	}
 	delta_kill_monster(golem, golem.position.tile, *MyPlayer);
 	NetSendCmdLocParam1(false, CMD_MONSTDEATH, golem.position.tile, static_cast<uint16_t>(golem.getId()));
 	M_StartKill(golem, *MyPlayer);

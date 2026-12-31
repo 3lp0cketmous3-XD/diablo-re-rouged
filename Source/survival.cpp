@@ -315,6 +315,9 @@ void OnSurvivalMonsterKilled(int monsterIndex, int killerPlayerId)
 	if (!gSurvival.enabled || killerPlayerId < 0 || killerPlayerId >= MAX_PLRS) {
 		return;
 	}
+	if (monsterIndex < MAX_PLRS || monsterIndex >= static_cast<int>(MaxMonsters) || Monsters[monsterIndex].ai == MonsterAIID::Golem) {
+		return;
+	}
 
 	Player &killer = Players[killerPlayerId];
 	int essenceGain = 8 + (gSurvival.currentWave * 3);

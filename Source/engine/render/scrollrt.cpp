@@ -491,12 +491,17 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	const ClxSpriteList list = (*sheet)[static_cast<size_t>(monster.direction) % 8];
+	const size_t dirCount = sheet->numLists();
+	if (dirCount == 0) {
+		return false;
+	}
+	const ClxSpriteList list = (*sheet)[static_cast<size_t>(monster.direction) % dirCount];
 	const size_t frameCount = list.numSprites();
 	if (frameCount == 0) {
 		return false;
 	}
-	const ClxSprite sprite = list[static_cast<size_t>(monster.animInfo.currentFrame) % frameCount];
+	const size_t safeFrame = static_cast<size_t>(std::max<int>(0, monster.animInfo.currentFrame));
+	const ClxSprite sprite = list[safeFrame % frameCount];
 	Point drawPos = targetBufferPosition;
 	drawPos.x -= (static_cast<int>(sprite.width()) - 96) / 2;
 	ClxDrawLight(out, drawPos, sprite, std::max(lightTableIndex - 5, 0));
