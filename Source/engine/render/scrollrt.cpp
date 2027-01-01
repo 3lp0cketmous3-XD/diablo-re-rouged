@@ -386,7 +386,7 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 	if (monster.ai != MonsterAIID::Golem || gSurvival.merc.type == MercType::None || MyPlayer == nullptr) {
 		return false;
 	}
-	if (FindGolemForPlayer(*MyPlayer) != &monster) {
+	if (monster.goalVar3 != MyPlayer->getId()) {
 		return false;
 	}
 
@@ -431,15 +431,17 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 	}
 
 	static std::optional<OwnedClxSpriteSheet> sMercSheets[3][static_cast<size_t>(MercAnim::Count)];
-	static bool sAttempted[3][static_cast<size_t>(MercAnim::Count)] = {};
+	static bool sMissing[3][static_cast<size_t>(MercAnim::Count)] = {};
 
 	auto ensureLoaded = [&](MercAnim targetAnim) {
 		const size_t idx = static_cast<size_t>(targetAnim);
-		if (sAttempted[mercIdx][idx]) {
+		if (sMercSheets[mercIdx][idx] || sMissing[mercIdx][idx]) {
 			return;
 		}
-		sAttempted[mercIdx][idx] = true;
 		const PlayerSpriteData &spriteData = GetPlayerSpriteDataForClass(heroClass);
+		if (spriteData.classPath.empty()) {
+			return;
+		}
 		const char *suffix = "as";
 		const char *prefix = wepPrefix;
 		uint16_t width = spriteData.stand;
@@ -474,8 +476,10 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		char path[256];
 		snprintf(path, sizeof(path), "plrgfx\\%s\\%s\\%s%s", spriteData.classPath.c_str(), prefix, prefix, suffix);
 		auto loaded = LoadCl2ListOrSheetWithStatus(path, PointerOrValue<uint16_t> { width });
-		if (loaded) {
+		if (loaded && loaded->isSheet()) {
 			sMercSheets[mercIdx][idx] = std::move(*loaded).sheet();
+		} else {
+			sMissing[mercIdx][idx] = true;
 		}
 	};
 

@@ -327,7 +327,7 @@ void OnSurvivalMonsterKilled(int monsterIndex, int killerPlayerId)
 	if (Monsters[monsterIndex].uniqueType != UniqueMonsterType::None) {
 		killer.bossEssence += 1;
 		killer.survivalScore += 1000 * gSurvival.currentWave;
-		SpawnUnique(UITEM_CLEAVER, Monsters[monsterIndex].position.tile, gSurvival.currentWave, true, false);
+		CreateRndItem(Monsters[monsterIndex].position.tile, true, true, false);
 	}
 }
 
@@ -591,6 +591,9 @@ static void UpdateMercSkills(Player &player)
 	}
 
 	const Direction dir = GetDirection(merc->position.tile, target->position.tile);
+	if (dir == Direction::NoDirection) {
+		return;
+	}
 	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Firebolt : MissileID::Arrow;
 	const int spllvl = std::clamp(gSurvival.merc.level / 2 + 1, 1, 15);
 	const int midam = 12 + gSurvival.merc.level * 4;
@@ -605,6 +608,12 @@ void SpawnMercForPlayer(const Player &player)
 	Monster *existing = FindGolemForPlayer(player);
 	if (existing != nullptr) {
 		return;
+	}
+	if (player.getId() < ReservedMonsterSlotsForGolems) {
+		const Monster &slot = Monsters[player.getId()];
+		if (slot.position.tile != GolemHoldingCell && (slot.hitPoints > 0 || slot.mode == MonsterMode::Death)) {
+			return;
+		}
 	}
 	const uint8_t effectiveLevel = static_cast<uint8_t>(std::clamp(gSurvival.merc.level, 1, 20));
 	static const Displacement offsets[] = {
