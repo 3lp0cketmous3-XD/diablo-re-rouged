@@ -811,7 +811,7 @@ void RecalculateMercCombatStats()
 			continue;
 		}
 		bonusAc += std::max<int>(0, it._iAC);
-		bonusHp += std::max<int>(0, static_cast<int>(it._iPLHP));
+		bonusHp += std::max<int>(0, static_cast<int>(it._iPLHP.raw() >> 6));
 		bonusMin += std::max<int>(0, it._iMinDam);
 		bonusMax += std::max<int>(0, it._iMaxDam);
 	}
@@ -881,8 +881,9 @@ void DrawSurvivalMercHud(const Surface &out)
 		const int fillW = std::max(1, (hpBg.size.width * hpPct) / 100);
 		FillBox(out, { hpBg.position, { fillW, hpBg.size.height } }, 122);
 	}
+	const UiFlags statusFlags = gSurvival.merc.alive ? (UiFlags::ColorWhitegold | UiFlags::AlignCenter) : (UiFlags::ColorRed | UiFlags::AlignCenter);
 	DrawString(out, gSurvival.merc.alive ? "GEAR" : "DEAD", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
-	    { .flags = (gSurvival.merc.alive ? UiFlags::ColorWhitegold : UiFlags::ColorRed) | UiFlags::AlignCenter });
+	    { .flags = statusFlags });
 }
 
 void DrawSurvivalMercPanel(const Surface &out)
