@@ -881,9 +881,13 @@ void DrawSurvivalMercHud(const Surface &out)
 		const int fillW = std::max(1, (hpBg.size.width * hpPct) / 100);
 		FillBox(out, { hpBg.position, { fillW, hpBg.size.height } }, 122);
 	}
-	const UiFlags statusFlags = gSurvival.merc.alive ? (UiFlags::ColorWhitegold | UiFlags::AlignCenter) : (UiFlags::ColorRed | UiFlags::AlignCenter);
-	DrawString(out, gSurvival.merc.alive ? "GEAR" : "DEAD", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
-	    { .flags = statusFlags });
+	if (gSurvival.merc.alive) {
+		DrawString(out, "GEAR", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
+		    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
+	} else {
+		DrawString(out, "DEAD", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
+		    { .flags = UiFlags::ColorRed | UiFlags::AlignCenter });
+	}
 }
 
 void DrawSurvivalMercPanel(const Surface &out)
