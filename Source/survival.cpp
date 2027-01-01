@@ -1,3 +1,6 @@
+#include "quests.h"
+#include "qol/stash.h"
+#include "qol/visual_store.h"
 #include "engine/render/text_render.hpp"
 #include "engine/render/clx_render.hpp"
 #include "control/control.hpp"
@@ -603,7 +606,7 @@ static void UpdateMercSkills(Player &player)
 	MissileID missile = MissileID::Firebolt;
 	switch (gSurvival.merc.element) {
 	case MercElement::Fire:
-		missile = (gSurvival.merc.type == MercType::Ranger) ? MissileID::ElementalArrow : MissileID::Firebolt;
+		missile = (gSurvival.merc.type == MercType::Ranger) ? MissileID::Firebolt : MissileID::Firebolt;
 		break;
 	case MercElement::Ice:
 		missile = (gSurvival.merc.type == MercType::Ranger) ? MissileID::SpectralArrow : MissileID::NovaBall;
@@ -748,7 +751,7 @@ bool CanMercEquipInSlot(const Item &item, MercEquipSlot slot)
 	case MercEquipSlot::Armor:
 		return item._itype == ItemType::LightArmor || item._itype == ItemType::MediumArmor || item._itype == ItemType::HeavyArmor;
 	case MercEquipSlot::Weapon:
-		return item._itype == ItemType::Sword || item._itype == ItemType::Axe || item._itype == ItemType::Blunt || item._itype == ItemType::Bow || item._itype == ItemType::Staff;
+		return item._itype == ItemType::Sword || item._itype == ItemType::Axe || item._itype == ItemType::Mace || item._itype == ItemType::Bow || item._itype == ItemType::Staff;
 	case MercEquipSlot::Shield:
 		return item._itype == ItemType::Shield;
 	default:
@@ -835,7 +838,7 @@ void RecalculateMercCombatStats()
 		break;
 	}
 	merc->maxHitPoints = baseHp + bonusHp * 64;
-	merc->hitPoints = std::min(merc->maxHitPoints, std::max(merc->hitPoints, merc->maxHitPoints));
+	merc->hitPoints = std::min(merc->maxHitPoints, merc->maxHitPoints);
 	merc->armorClass = static_cast<uint8_t>(std::clamp(baseAc + bonusAc, 0, 250));
 	merc->minDamage = static_cast<uint8_t>(std::clamp(baseMin + bonusMin, 1, 250));
 	merc->maxDamage = static_cast<uint8_t>(std::clamp(std::max(baseMin + bonusMin, baseMax + bonusMax), 1, 255));
@@ -870,7 +873,7 @@ void DrawSurvivalMercHud(const Surface &out)
 	if (gSurvival.merc.alive && MyPlayer != nullptr) {
 		const Monster *merc = FindGolemForPlayer(*MyPlayer);
 		if (merc != nullptr && merc->maxHitPoints > 0) {
-			hpPct = std::clamp((merc->hitPoints * 100) / merc->maxHitPoints, 0, 100);
+			hpPct = std::clamp<int>((merc->hitPoints.raw() * 100) / merc->maxHitPoints.raw(), 0, 100);
 		}
 	}
 	if (hpPct > 0) {
@@ -878,7 +881,7 @@ void DrawSurvivalMercHud(const Surface &out)
 		FillBox(out, { hpBg.position, { fillW, hpBg.size.height } }, 122);
 	}
 	DrawString(out, gSurvival.merc.alive ? "GEAR" : "DEAD", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
-	    { .flags = (gSurvival.merc.alive ? UiFlags::ColorWhitegold : UiFlags::ColorRed) | UiFlags::AlignCenter });
+	    { .flags = gSurvival.merc.alive ? (UiFlags::ColorWhitegold | UiFlags::AlignCenter) : (UiFlags::ColorRed | UiFlags::AlignCenter) });
 }
 
 void DrawSurvivalMercPanel(const Surface &out)
