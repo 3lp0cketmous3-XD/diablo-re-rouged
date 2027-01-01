@@ -495,7 +495,7 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 		return false;
 	}
 
-	const size_t dirCount = sheet->numLists();
+	const size_t dirCount = ClxSpriteSheet(*sheet).numLists();
 	if (dirCount == 0) {
 		return false;
 	}
