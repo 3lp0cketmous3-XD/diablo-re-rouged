@@ -838,7 +838,7 @@ void RecalculateMercCombatStats()
 	default:
 		break;
 	}
-	merc->maxHitPoints = Fixed26_6::FromRaw(baseHp + bonusHp * 64);
+	merc->maxHitPoints = Fixed26_6::fromRaw(baseHp + bonusHp * 64);
 	merc->hitPoints = merc->maxHitPoints;
 	merc->armorClass = static_cast<uint8_t>(std::clamp(baseAc + bonusAc, 0, 250));
 	merc->minDamage = static_cast<uint8_t>(std::clamp(baseMin + bonusMin, 1, 250));
