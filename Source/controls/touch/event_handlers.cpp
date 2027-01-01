@@ -1,3 +1,4 @@
+#include "survival.h"
 #include "controls/touch/event_handlers.h"
 
 #ifdef USE_SDL3
@@ -195,6 +196,10 @@ void HandleTouchEvent(const SDL_Event &event)
 	}
 
 	SimulateMouseMovement(event);
+
+	if (IsFingerDown(event) && CheckSurvivalMercClick(MousePosition)) {
+		return;
+	}
 
 	if (HandleGameMenuInteraction(event))
 		return;

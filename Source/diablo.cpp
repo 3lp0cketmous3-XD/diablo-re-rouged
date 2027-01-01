@@ -354,6 +354,9 @@ void LeftMouseDown(uint16_t modState)
 	if (CheckMuteButton())
 		return;
 
+	if (CheckSurvivalMercClick(MousePosition))
+		return;
+
 	if (sgnTimeoutCurs != CURSOR_NONE)
 		return;
 
@@ -385,9 +388,6 @@ void LeftMouseDown(uint16_t modState)
 
 	if (!GetMainPanel().contains(MousePosition)) {
 		if (!gmenu_is_active() && !TryIconCurs()) {
-			if (CheckSurvivalMercClick(MousePosition)) {
-				return;
-			}
 			if (QuestLogIsOpen && GetLeftPanel().contains(MousePosition)) {
 				QuestlogESC();
 			} else if (qtextflag) {
