@@ -385,6 +385,9 @@ void LeftMouseDown(uint16_t modState)
 
 	if (!GetMainPanel().contains(MousePosition)) {
 		if (!gmenu_is_active() && !TryIconCurs()) {
+			if (CheckSurvivalMercClick(MousePosition)) {
+				return;
+			}
 			if (QuestLogIsOpen && GetLeftPanel().contains(MousePosition)) {
 				QuestlogESC();
 			} else if (qtextflag) {

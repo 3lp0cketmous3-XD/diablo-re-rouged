@@ -62,7 +62,7 @@ const Rectangle &GetRightPanel()
 }
 bool IsLeftPanelOpen()
 {
-	return CharFlag || QuestLogIsOpen || IsStashOpen || IsVisualStoreOpen;
+	return CharFlag || QuestLogIsOpen || IsStashOpen || IsVisualStoreOpen || gSurvival.merc.panelOpen;
 }
 bool IsRightPanelOpen()
 {

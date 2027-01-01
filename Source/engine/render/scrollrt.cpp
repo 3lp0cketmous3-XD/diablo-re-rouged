@@ -1546,6 +1546,7 @@ void DrawView(const Surface &out, Point startPosition)
 	DrawDurIcon(out);
 
 	DrawLevelButton(out);
+	DrawSurvivalMercHud(out);
 
 	if (CharFlag) {
 		DrawChr(out);
@@ -1555,6 +1556,8 @@ void DrawView(const Surface &out, Point startPosition)
 		DrawStash(out);
 	} else if (IsVisualStoreOpen) {
 		DrawVisualStore(out);
+	} else if (gSurvival.merc.panelOpen) {
+		DrawSurvivalMercPanel(out);
 	}
 
 	if (ShowUniqueItemInfoBox) {

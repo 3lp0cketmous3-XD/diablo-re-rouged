@@ -31,9 +31,25 @@ enum class MercType : uint8_t {
 	Acolyte
 };
 
+enum class MercElement : uint8_t {
+	Fire = 0,
+	Ice,
+	Lightning
+};
+
+enum class MercEquipSlot : size_t {
+	Helm = 0,
+	Armor = 1,
+	Weapon = 2,
+	Shield = 3,
+	Count = 4
+};
+
 struct MercState {
 	MercType type = MercType::None;
+	MercElement element = MercElement::Fire;
 	bool alive = false;
+	bool panelOpen = false;
 	int level = 1;
 	int xp = 0;
 };
@@ -70,10 +86,16 @@ bool RerollItemAffixes(int playerId, Item &item, std::string &outMessage);
 bool InfuseBossMythic(int playerId, Item &item, int infusionChoice, std::string &outMessage);
 
 // Mercenary Helpers
+struct Surface;
 const char *GetMercName(MercType type);
 int GetMercHireCost(MercType type);
 bool HireMercenary(int playerId, MercType type);
 bool ReviveMercenary(int playerId);
 void SpawnMercForPlayer(const Player &player);
+Item &GetMercGearItem(MercEquipSlot slot);
+void RecalculateMercCombatStats();
+void DrawSurvivalMercHud(const Surface &out);
+void DrawSurvivalMercPanel(const Surface &out);
+bool CheckSurvivalMercClick(Point mousePos);
 
 } // namespace devilution

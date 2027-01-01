@@ -1,3 +1,10 @@
+#include "engine/render/text_render.hpp"
+#include "engine/render/cel_render.hpp"
+#include "engine/render/clx_render.hpp"
+#include "control/control.hpp"
+#include "panels/ui_panels.hpp"
+#include "cursor.h"
+#include "inv.h"
 #include "survival.h"
 
 #include <algorithm>
@@ -594,9 +601,22 @@ static void UpdateMercSkills(Player &player)
 	if (dir == Direction::NoDirection) {
 		return;
 	}
-	const MissileID missile = (gSurvival.merc.type == MercType::Acolyte) ? MissileID::Firebolt : MissileID::Arrow;
+	MissileID missile = MissileID::Firebolt;
+	switch (gSurvival.merc.element) {
+	case MercElement::Fire:
+		missile = (gSurvival.merc.type == MercType::Ranger) ? MissileID::ElementalArrow : MissileID::Firebolt;
+		break;
+	case MercElement::Ice:
+		missile = (gSurvival.merc.type == MercType::Ranger) ? MissileID::SpectralArrow : MissileID::NovaBall;
+		break;
+	case MercElement::Lightning:
+		missile = (gSurvival.merc.type == MercType::Ranger) ? MissileID::LightningBow : MissileID::ChargedBolt;
+		break;
+	}
 	const int spllvl = std::clamp(gSurvival.merc.level / 2 + 1, 1, 15);
-	const int midam = 12 + gSurvival.merc.level * 4;
+	const Item &wep = GetMercGearItem(MercEquipSlot::Weapon);
+	const int wepBonus = wep.isEmpty() ? 0 : (wep._iMinDam + wep._iMaxDam);
+	const int midam = 12 + gSurvival.merc.level * 4 + wepBonus;
 	AddMissile(merc->position.tile, target->position.tile, dir, missile, TARGET_MONSTERS, player, midam, spllvl);
 }
 
@@ -630,26 +650,7 @@ void SpawnMercForPlayer(const Player &player)
 	if (merc == nullptr) {
 		return;
 	}
-	switch (gSurvival.merc.type) {
-	case MercType::Vanguard:
-		merc->maxHitPoints = (merc->maxHitPoints * 3) / 2;
-		merc->hitPoints = merc->maxHitPoints;
-		merc->armorClass += 15 + gSurvival.merc.level * 2;
-		break;
-	case MercType::Ranger:
-		merc->minDamage += 3 + gSurvival.merc.level;
-		merc->maxDamage += 6 + gSurvival.merc.level * 2;
-		merc->armorClass += 10;
-		break;
-	case MercType::Acolyte:
-		merc->maxHitPoints = (merc->maxHitPoints * 5) / 4;
-		merc->hitPoints = merc->maxHitPoints;
-		merc->minDamage += 2 + gSurvival.merc.level;
-		merc->maxDamage += 5 + gSurvival.merc.level;
-		break;
-	default:
-		break;
-	}
+	RecalculateMercCombatStats();
 }
 
 bool HireMercenary(int playerId, MercType type)
@@ -696,6 +697,327 @@ bool ReviveMercenary(int playerId)
 	if (leveltype != DTYPE_TOWN) {
 		SpawnMercForPlayer(player);
 	}
+	return true;
+}
+
+
+namespace {
+Item sMercGear[static_cast<size_t>(MercEquipSlot::Count)];
+
+constexpr Rectangle kMercHudRect { { 12, 12 }, { 56, 56 } };
+
+void FillBox(const Surface &out, Rectangle rect, uint8_t color)
+{
+	const int x0 = std::max(0, rect.position.x);
+	const int y0 = std::max(0, rect.position.y);
+	const int x1 = std::min(out.w(), rect.position.x + rect.size.width);
+	const int y1 = std::min(out.h(), rect.position.y + rect.size.height);
+	for (int y = y0; y < y1; ++y) {
+		for (int x = x0; x < x1; ++x) {
+			out.SetPixel({ x, y }, color);
+		}
+	}
+}
+
+void StrokeBox(const Surface &out, Rectangle rect, uint8_t color)
+{
+	const int x0 = std::max(0, rect.position.x);
+	const int y0 = std::max(0, rect.position.y);
+	const int x1 = std::min(out.w() - 1, rect.position.x + rect.size.width - 1);
+	const int y1 = std::min(out.h() - 1, rect.position.y + rect.size.height - 1);
+	if (x1 <= x0 || y1 <= y0) {
+		return;
+	}
+	for (int x = x0; x <= x1; ++x) {
+		out.SetPixel({ x, y0 }, color);
+		out.SetPixel({ x, y1 }, color);
+	}
+	for (int y = y0; y <= y1; ++y) {
+		out.SetPixel({ x0, y }, color);
+		out.SetPixel({ x1, y }, color);
+	}
+}
+
+bool CanMercEquipInSlot(const Item &item, MercEquipSlot slot)
+{
+	if (item.isEmpty()) {
+		return false;
+	}
+	switch (slot) {
+	case MercEquipSlot::Helm:
+		return item._itype == ItemType::Helm;
+	case MercEquipSlot::Armor:
+		return item._itype == ItemType::LightArmor || item._itype == ItemType::MediumArmor || item._itype == ItemType::HeavyArmor;
+	case MercEquipSlot::Weapon:
+		return item._itype == ItemType::Sword || item._itype == ItemType::Axe || item._itype == ItemType::Blunt || item._itype == ItemType::Bow || item._itype == ItemType::Staff;
+	case MercEquipSlot::Shield:
+		return item._itype == ItemType::Shield;
+	default:
+		return false;
+	}
+}
+
+Rectangle GetMercSlotRect(size_t idx)
+{
+	const Point base = GetLeftPanel().position;
+	const int col = static_cast<int>(idx % 2);
+	const int row = static_cast<int>(idx / 2);
+	return { { base.x + 24 + col * 140, base.y + 62 + row * 84 }, { 128, 74 } };
+}
+
+Rectangle GetMercElementRect(size_t idx)
+{
+	const Point base = GetLeftPanel().position;
+	return { { base.x + 20 + static_cast<int>(idx) * 95, base.y + 248 }, { 88, 28 } };
+}
+
+Rectangle GetMercReviveRect()
+{
+	const Point base = GetLeftPanel().position;
+	return { { base.x + 24, base.y + 288 }, { 140, 28 } };
+}
+
+Rectangle GetMercCloseRect()
+{
+	const Point base = GetLeftPanel().position;
+	return { { base.x + 236, base.y + 288 }, { 64, 28 } };
+}
+} // namespace
+
+Item &GetMercGearItem(MercEquipSlot slot)
+{
+	return sMercGear[static_cast<size_t>(slot) % static_cast<size_t>(MercEquipSlot::Count)];
+}
+
+void RecalculateMercCombatStats()
+{
+	if (MyPlayer == nullptr || gSurvival.merc.type == MercType::None) {
+		return;
+	}
+	Monster *merc = FindGolemForPlayer(*MyPlayer);
+	if (merc == nullptr) {
+		return;
+	}
+	int bonusHp = 0;
+	int bonusAc = 0;
+	int bonusMin = 0;
+	int bonusMax = 0;
+	for (size_t i = 0; i < static_cast<size_t>(MercEquipSlot::Count); ++i) {
+		const Item &it = sMercGear[i];
+		if (it.isEmpty()) {
+			continue;
+		}
+		bonusAc += std::max<int>(0, it._iAC);
+		bonusHp += std::max<int>(0, it._iPLHP);
+		bonusMin += std::max<int>(0, it._iMinDam);
+		bonusMax += std::max<int>(0, it._iMaxDam);
+	}
+	const int lvl = std::max(1, gSurvival.merc.level);
+	int baseHp = (120 + lvl * 35) * 64;
+	int baseAc = 10 + lvl * 2;
+	int baseMin = 6 + lvl * 2;
+	int baseMax = 12 + lvl * 3;
+	switch (gSurvival.merc.type) {
+	case MercType::Vanguard:
+		baseHp = (baseHp * 3) / 2;
+		baseAc += 15;
+		break;
+	case MercType::Ranger:
+		baseMin += 4;
+		baseMax += 8;
+		baseAc += 8;
+		break;
+	case MercType::Acolyte:
+		baseHp = (baseHp * 5) / 4;
+		baseMin += 3;
+		baseMax += 6;
+		break;
+	default:
+		break;
+	}
+	merc->maxHitPoints = baseHp + bonusHp * 64;
+	merc->hitPoints = std::min(merc->maxHitPoints, std::max(merc->hitPoints, merc->maxHitPoints));
+	merc->armorClass = static_cast<uint8_t>(std::clamp(baseAc + bonusAc, 0, 250));
+	merc->minDamage = static_cast<uint8_t>(std::clamp(baseMin + bonusMin, 1, 250));
+	merc->maxDamage = static_cast<uint8_t>(std::clamp(std::max(baseMin + bonusMin, baseMax + bonusMax), 1, 255));
+}
+
+void DrawSurvivalMercHud(const Surface &out)
+{
+	if (gSurvival.merc.type == MercType::None) {
+		return;
+	}
+	FillBox(out, kMercHudRect, 0);
+	StrokeBox(out, kMercHudRect, gSurvival.merc.panelOpen ? 195 : 170);
+
+	const char *tag = "VGD";
+	if (gSurvival.merc.type == MercType::Ranger) {
+		tag = "RNG";
+	} else if (gSurvival.merc.type == MercType::Acolyte) {
+		tag = "ACO";
+	}
+	DrawString(out, tag, { { kMercHudRect.position.x, kMercHudRect.position.y + 5 }, { kMercHudRect.size.width, 14 } },
+	    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
+
+	char lvlBuf[24];
+	snprintf(lvlBuf, sizeof(lvlBuf), "Lv.%d", gSurvival.merc.level);
+	DrawString(out, lvlBuf, { { kMercHudRect.position.x, kMercHudRect.position.y + 20 }, { kMercHudRect.size.width, 12 } },
+	    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
+
+	// HP bar
+	const Rectangle hpBg { { kMercHudRect.position.x + 6, kMercHudRect.position.y + 35 }, { kMercHudRect.size.width - 12, 6 } };
+	FillBox(out, hpBg, 140);
+	int hpPct = gSurvival.merc.alive ? 100 : 0;
+	if (gSurvival.merc.alive && MyPlayer != nullptr) {
+		const Monster *merc = FindGolemForPlayer(*MyPlayer);
+		if (merc != nullptr && merc->maxHitPoints > 0) {
+			hpPct = std::clamp((merc->hitPoints * 100) / merc->maxHitPoints, 0, 100);
+		}
+	}
+	if (hpPct > 0) {
+		const int fillW = std::max(1, (hpBg.size.width * hpPct) / 100);
+		FillBox(out, { hpBg.position, { fillW, hpBg.size.height } }, 122);
+	}
+	DrawString(out, gSurvival.merc.alive ? "GEAR" : "DEAD", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
+	    { .flags = (gSurvival.merc.alive ? UiFlags::ColorWhitegold : UiFlags::ColorRed) | UiFlags::AlignCenter });
+}
+
+void DrawSurvivalMercPanel(const Surface &out)
+{
+	if (!gSurvival.merc.panelOpen || gSurvival.merc.type == MercType::None) {
+		return;
+	}
+	const Rectangle panel = GetLeftPanel();
+	FillBox(out, panel, 0);
+	StrokeBox(out, panel, 195);
+	StrokeBox(out, { panel.position + Displacement { 3, 3 }, { panel.size.width - 6, panel.size.height - 6 } }, 170);
+
+	char title[64];
+	snprintf(title, sizeof(title), "%s (Lv.%d)", GetMercName(gSurvival.merc.type), gSurvival.merc.level);
+	DrawString(out, title, { { panel.position.x, panel.position.y + 14 }, { panel.size.width, 16 } },
+	    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
+
+	DrawString(out, "Tap slot with item to Equip / tap to Unequip", { { panel.position.x, panel.position.y + 34 }, { panel.size.width, 14 } },
+	    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
+
+	static const char *kSlotNames[4] = { "HELM", "ARMOR", "WEAPON", "SHIELD" };
+	for (size_t i = 0; i < 4; ++i) {
+		const Rectangle r = GetMercSlotRect(i);
+		FillBox(out, r, 10);
+		StrokeBox(out, r, 170);
+		DrawString(out, kSlotNames[i], { { r.position.x + 6, r.position.y + 6 }, { r.size.width - 12, 14 } },
+		    { .flags = UiFlags::ColorWhitegold });
+		const Item &it = sMercGear[i];
+		if (it.isEmpty()) {
+			DrawString(out, "[ Empty ]", { { r.position.x + 6, r.position.y + 30 }, { r.size.width - 12, 16 } },
+			    { .flags = UiFlags::ColorWhite });
+		} else {
+			DrawString(out, it.getName(), { { r.position.x + 6, r.position.y + 24 }, { r.size.width - 12, 16 } },
+			    { .flags = UiFlags::ColorBlue | UiFlags::KerningFitSpacing });
+			char statBuf[48];
+			if (i == static_cast<size_t>(MercEquipSlot::Weapon)) {
+				snprintf(statBuf, sizeof(statBuf), "Dmg %d-%d", it._iMinDam, it._iMaxDam);
+			} else {
+				snprintf(statBuf, sizeof(statBuf), "AC +%d  HP +%d", it._iAC, it._iPLHP);
+			}
+			DrawString(out, statBuf, { { r.position.x + 6, r.position.y + 46 }, { r.size.width - 12, 14 } },
+			    { .flags = UiFlags::ColorWhite });
+		}
+	}
+
+	DrawString(out, "Elemental Skill Affinity:", { { panel.position.x + 20, panel.position.y + 230 }, { panel.size.width - 40, 14 } },
+	    { .flags = UiFlags::ColorWhitegold });
+
+	static const char *kElemNames[3] = { "FIRE", "ICE", "LTNG" };
+	for (size_t i = 0; i < 3; ++i) {
+		const Rectangle er = GetMercElementRect(i);
+		const bool selected = (static_cast<size_t>(gSurvival.merc.element) == i);
+		FillBox(out, er, selected ? 140 : 12);
+		StrokeBox(out, er, selected ? 195 : 170);
+		DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 7 }, { er.size.width, 14 } },
+		    { .flags = (selected ? UiFlags::ColorWhitegold : UiFlags::ColorWhite) | UiFlags::AlignCenter });
+	}
+
+	if (!gSurvival.merc.alive) {
+		const Rectangle rr = GetMercReviveRect();
+		FillBox(out, rr, 140);
+		StrokeBox(out, rr, 195);
+		DrawString(out, "REVIVE (250g)", { { rr.position.x, rr.position.y + 7 }, { rr.size.width, 14 } },
+		    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
+	}
+
+	const Rectangle cr = GetMercCloseRect();
+	FillBox(out, cr, 15);
+	StrokeBox(out, cr, 170);
+	DrawString(out, "CLOSE", { { cr.position.x, cr.position.y + 7 }, { cr.size.width, 14 } },
+	    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
+}
+
+bool CheckSurvivalMercClick(Point mousePos)
+{
+	if (gSurvival.merc.type == MercType::None) {
+		return false;
+	}
+	if (kMercHudRect.contains(mousePos)) {
+		gSurvival.merc.panelOpen = !gSurvival.merc.panelOpen;
+		if (gSurvival.merc.panelOpen) {
+			CharFlag = false;
+			QuestLogIsOpen = false;
+			IsStashOpen = false;
+			IsVisualStoreOpen = false;
+			invflag = true;
+		}
+		return true;
+	}
+	if (!gSurvival.merc.panelOpen || !GetLeftPanel().contains(mousePos)) {
+		return false;
+	}
+
+	// Check 4 equipment slots
+	for (size_t i = 0; i < 4; ++i) {
+		if (GetMercSlotRect(i).contains(mousePos) && MyPlayer != nullptr) {
+			const MercEquipSlot slot = static_cast<MercEquipSlot>(i);
+			Item &equipped = sMercGear[i];
+			if (!MyPlayer->HoldItem.isEmpty()) {
+				if (CanMercEquipInSlot(MyPlayer->HoldItem, slot)) {
+					Item prev = equipped;
+					equipped = MyPlayer->HoldItem.pop();
+					if (!prev.isEmpty()) {
+						MyPlayer->HoldItem = prev;
+						NewCursor(MyPlayer->HoldItem);
+					} else {
+						NewCursor(CURSOR_HAND);
+					}
+					RecalculateMercCombatStats();
+				}
+			} else if (!equipped.isEmpty()) {
+				MyPlayer->HoldItem = equipped;
+				equipped.clear();
+				NewCursor(MyPlayer->HoldItem);
+				RecalculateMercCombatStats();
+			}
+			return true;
+		}
+	}
+
+	// Check 3 elemental skill buttons
+	for (size_t i = 0; i < 3; ++i) {
+		if (GetMercElementRect(i).contains(mousePos)) {
+			gSurvival.merc.element = static_cast<MercElement>(i);
+			return true;
+		}
+	}
+
+	if (!gSurvival.merc.alive && GetMercReviveRect().contains(mousePos) && MyPlayer != nullptr) {
+		ReviveMercenary(MyPlayer->getId());
+		return true;
+	}
+
+	if (GetMercCloseRect().contains(mousePos)) {
+		gSurvival.merc.panelOpen = false;
+		return true;
+	}
+
 	return true;
 }
 
