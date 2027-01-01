@@ -942,8 +942,13 @@ void DrawSurvivalMercPanel(const Surface &out)
 		const bool selected = (static_cast<size_t>(gSurvival.merc.element) == i);
 		FillBox(out, er, selected ? 140 : 12);
 		StrokeBox(out, er, selected ? 195 : 170);
-		DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 7 }, { er.size.width, 14 } },
-		    { .flags = (selected ? UiFlags::ColorWhitegold : UiFlags::ColorWhite) | UiFlags::AlignCenter });
+		if (selected) {
+			DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 7 }, { er.size.width, 14 } },
+			    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
+		} else {
+			DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 7 }, { er.size.width, 14 } },
+			    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
+		}
 	}
 
 	if (!gSurvival.merc.alive) {
