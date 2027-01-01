@@ -1,5 +1,4 @@
 #include "engine/render/text_render.hpp"
-#include "engine/render/cel_render.hpp"
 #include "engine/render/clx_render.hpp"
 #include "control/control.hpp"
 #include "panels/ui_panels.hpp"
