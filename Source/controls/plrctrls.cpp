@@ -1793,9 +1793,6 @@ using HandleLeftStickOrDPadFn = void (*)(devilution::AxisDirection);
 
 HandleLeftStickOrDPadFn GetLeftStickOrDPadGameUIHandler()
 {
-	if (CheckSurvivalMercClick(MousePosition)) {
-		return;
-	}
 	if (SpellSelectFlag) {
 		return &HotSpellMove;
 	}
@@ -2317,6 +2314,9 @@ void UseBeltItem(BeltItemType type)
 
 void PerformPrimaryAction()
 {
+	if (CheckSurvivalMercClick(MousePosition)) {
+		return;
+	}
 	if (CheckSurvivalMercClick(MousePosition)) {
 		return;
 	}
