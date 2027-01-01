@@ -1,3 +1,4 @@
+#include "panels/quest_log.hpp"
 #include "quests.h"
 #include "qol/stash.h"
 #include "qol/visual_store.h"
@@ -810,7 +811,7 @@ void RecalculateMercCombatStats()
 			continue;
 		}
 		bonusAc += std::max<int>(0, it._iAC);
-		bonusHp += std::max<int>(0, it._iPLHP);
+		bonusHp += std::max<int>(0, static_cast<int>(it._iPLHP));
 		bonusMin += std::max<int>(0, it._iMinDam);
 		bonusMax += std::max<int>(0, it._iMaxDam);
 	}
@@ -881,7 +882,7 @@ void DrawSurvivalMercHud(const Surface &out)
 		FillBox(out, { hpBg.position, { fillW, hpBg.size.height } }, 122);
 	}
 	DrawString(out, gSurvival.merc.alive ? "GEAR" : "DEAD", { { kMercHudRect.position.x, kMercHudRect.position.y + 43 }, { kMercHudRect.size.width, 12 } },
-	    { .flags = gSurvival.merc.alive ? (UiFlags::ColorWhitegold | UiFlags::AlignCenter) : (UiFlags::ColorRed | UiFlags::AlignCenter) });
+	    { .flags = (gSurvival.merc.alive ? UiFlags::ColorWhitegold : UiFlags::ColorRed) | UiFlags::AlignCenter });
 }
 
 void DrawSurvivalMercPanel(const Surface &out)
@@ -964,7 +965,7 @@ bool CheckSurvivalMercClick(Point mousePos)
 		gSurvival.merc.panelOpen = !gSurvival.merc.panelOpen;
 		if (gSurvival.merc.panelOpen) {
 			CharFlag = false;
-			QuestLogIsOpen = false;
+			if (QuestLogIsOpen) { QuestlogESC(); }
 			IsStashOpen = false;
 			IsVisualStoreOpen = false;
 			invflag = true;
