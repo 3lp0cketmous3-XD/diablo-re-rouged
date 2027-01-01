@@ -609,7 +609,7 @@ void SpawnMercForPlayer(const Player &player)
 	if (existing != nullptr) {
 		return;
 	}
-	if (player.getId() < ReservedMonsterSlotsForGolems) {
+	if (player.getId() < MAX_PLRS) {
 		const Monster &slot = Monsters[player.getId()];
 		if (slot.position.tile != GolemHoldingCell && (slot.hitPoints > 0 || slot.mode == MonsterMode::Death)) {
 			return;
