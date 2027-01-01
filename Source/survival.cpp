@@ -1,3 +1,5 @@
+#include "engine/load_cel.hpp"
+#include "cursor.h"
 #include "panels/quest_log.hpp"
 #include "quests.h"
 #include "qol/stash.h"
@@ -760,30 +762,59 @@ bool CanMercEquipInSlot(const Item &item, MercEquipSlot slot)
 	}
 }
 
+OptionalOwnedClxSpriteList sMercPaperdollCels;
+MercType sMercPaperdollType = MercType::None;
+
+const ClxSpriteList *GetMercPaperdollSpriteList(MercType type)
+{
+	if (!sMercPaperdollCels || sMercPaperdollType != type) {
+		const char *celPath = "data\\inv\\inv.cel";
+		if (type == MercType::Ranger) {
+			celPath = "data\\inv\\inv_rog.cel";
+		} else if (type == MercType::Acolyte) {
+			celPath = "data\\inv\\inv_sor.cel";
+		}
+		sMercPaperdollCels = LoadCel(celPath, static_cast<uint16_t>(SidePanelSize.width));
+		sMercPaperdollType = type;
+	}
+	return sMercPaperdollCels ? &(*sMercPaperdollCels) : nullptr;
+}
+
 Rectangle GetMercSlotRect(size_t idx)
 {
 	const Point base = GetLeftPanel().position;
-	const int col = static_cast<int>(idx % 2);
-	const int row = static_cast<int>(idx / 2);
-	return { { base.x + 24 + col * 140, base.y + 62 + row * 84 }, { 128, 74 } };
+	static const Point kPaperdollPos[4] = {
+		{ 133, 59 },  // Helm (2x2)
+		{ 133, 160 }, // Armor/Chest (2x3)
+		{ 17, 160 },  // Weapon/Left Hand (2x3)
+		{ 248, 160 }, // Shield/Right Hand (2x3)
+	};
+	static const Size kPaperdollSize[4] = {
+		{ 2 * InventorySlotSizeInPixels.width, 2 * InventorySlotSizeInPixels.height },
+		{ 2 * InventorySlotSizeInPixels.width, 3 * InventorySlotSizeInPixels.height },
+		{ 2 * InventorySlotSizeInPixels.width, 3 * InventorySlotSizeInPixels.height },
+		{ 2 * InventorySlotSizeInPixels.width, 3 * InventorySlotSizeInPixels.height },
+	};
+	const size_t i = idx % 4;
+	return { { base.x + kPaperdollPos[i].x, base.y + kPaperdollPos[i].y }, kPaperdollSize[i] };
 }
 
 Rectangle GetMercElementRect(size_t idx)
 {
 	const Point base = GetLeftPanel().position;
-	return { { base.x + 20 + static_cast<int>(idx) * 95, base.y + 248 }, { 88, 28 } };
+	return { { base.x + 18 + static_cast<int>(idx) * 96, base.y + 278 }, { 90, 26 } };
 }
 
 Rectangle GetMercReviveRect()
 {
 	const Point base = GetLeftPanel().position;
-	return { { base.x + 24, base.y + 288 }, { 140, 28 } };
+	return { { base.x + 18, base.y + 312 }, { 148, 26 } };
 }
 
 Rectangle GetMercCloseRect()
 {
 	const Point base = GetLeftPanel().position;
-	return { { base.x + 236, base.y + 288 }, { 64, 28 } };
+	return { { base.x + 226, base.y + 312 }, { 76, 26 } };
 }
 } // namespace
 
@@ -897,44 +928,64 @@ void DrawSurvivalMercPanel(const Surface &out)
 	}
 	const Rectangle panel = GetLeftPanel();
 	FillBox(out, panel, 0);
-	StrokeBox(out, panel, 195);
-	StrokeBox(out, { panel.position + Displacement { 3, 3 }, { panel.size.width - 6, panel.size.height - 6 } }, 170);
 
+	const ClxSpriteList *paperdoll = GetMercPaperdollSpriteList(gSurvival.merc.type);
+	if (paperdoll != nullptr) {
+		ClxDraw(out, { panel.position.x, panel.position.y + 351 }, (*paperdoll)[0]);
+	}
+
+	const Rectangle lowerBox { { panel.position.x + 6, panel.position.y + 248 }, { panel.size.width - 12, panel.size.height - 254 } };
+	FillBox(out, lowerBox, 0);
+	StrokeBox(out, lowerBox, 170);
+	StrokeBox(out, panel, 195);
+
+	const Rectangle headerBox { { panel.position.x + 14, panel.position.y + 10 }, { panel.size.width - 28, 22 } };
+	FillBox(out, headerBox, 0);
+	StrokeBox(out, headerBox, 170);
 	char title[64];
-	snprintf(title, sizeof(title), "%s (Lv.%d)", GetMercName(gSurvival.merc.type), gSurvival.merc.level);
-	DrawString(out, title, { { panel.position.x, panel.position.y + 14 }, { panel.size.width, 16 } },
+	snprintf(title, sizeof(title), "%s  Lv.%d", GetMercName(gSurvival.merc.type), gSurvival.merc.level);
+	DrawString(out, title, { { headerBox.position.x, headerBox.position.y + 4 }, { headerBox.size.width, 16 } },
 	    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
 
-	DrawString(out, "Tap slot with item to Equip / tap to Unequip", { { panel.position.x, panel.position.y + 34 }, { panel.size.width, 14 } },
-	    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
-
-	static const char *kSlotNames[4] = { "HELM", "ARMOR", "WEAPON", "SHIELD" };
 	for (size_t i = 0; i < 4; ++i) {
 		const Rectangle r = GetMercSlotRect(i);
-		FillBox(out, r, 10);
-		StrokeBox(out, r, 170);
-		DrawString(out, kSlotNames[i], { { r.position.x + 6, r.position.y + 6 }, { r.size.width - 12, 14 } },
-		    { .flags = UiFlags::ColorWhitegold });
 		const Item &it = sMercGear[i];
-		if (it.isEmpty()) {
-			DrawString(out, "[ Empty ]", { { r.position.x + 6, r.position.y + 30 }, { r.size.width - 12, 16 } },
-			    { .flags = UiFlags::ColorWhite });
-		} else {
-			DrawString(out, it.getName(), { { r.position.x + 6, r.position.y + 24 }, { r.size.width - 12, 16 } },
-			    { .flags = UiFlags::ColorBlue | UiFlags::KerningFitSpacing });
-			char statBuf[48];
-			if (i == static_cast<size_t>(MercEquipSlot::Weapon)) {
-				snprintf(statBuf, sizeof(statBuf), "Dmg %d-%d", it._iMinDam, it._iMaxDam);
-			} else {
-				snprintf(statBuf, sizeof(statBuf), "AC +%d  HP +%d", it._iAC, it._iPLHP);
+		if (!it.isEmpty()) {
+			InvDrawSlotBack(out, r.position, r.size, it._iMagical);
+			const int cursId = it._iCurs + CURSOR_FIRSTITEM;
+			const Size frameSize = GetInvItemSize(cursId);
+			int drawX = r.position.x;
+			int drawY = r.position.y;
+			if (i != static_cast<size_t>(MercEquipSlot::Helm)) {
+				drawX += frameSize.width == InventorySlotSizeInPixels.width ? INV_SLOT_HALF_SIZE_PX : 0;
+				drawY += frameSize.height == (3 * InventorySlotSizeInPixels.height) ? 0 : -INV_SLOT_HALF_SIZE_PX;
 			}
-			DrawString(out, statBuf, { { r.position.x + 6, r.position.y + 46 }, { r.size.width - 12, 14 } },
-			    { .flags = UiFlags::ColorWhite });
+			const ClxSprite sprite = GetInvItemSprite(cursId);
+			DrawItem(it, out, { drawX, drawY }, sprite);
+		} else if (r.contains(MousePosition)) {
+			StrokeBox(out, r, 195);
 		}
 	}
 
-	DrawString(out, "Elemental Skill Affinity:", { { panel.position.x + 20, panel.position.y + 230 }, { panel.size.width - 40, 14 } },
-	    { .flags = UiFlags::ColorWhitegold });
+	int curHp = 0;
+	int maxHp = 0;
+	int ac = 0;
+	int minD = 0;
+	int maxD = 0;
+	if (MyPlayer != nullptr) {
+		const Monster *merc = FindGolemForPlayer(*MyPlayer);
+		if (merc != nullptr) {
+			curHp = std::max(0, static_cast<int>(merc->hitPoints.raw() >> 6));
+			maxHp = std::max(1, static_cast<int>(merc->maxHitPoints.raw() >> 6));
+			ac = merc->armorClass;
+			minD = merc->minDamage;
+			maxD = merc->maxDamage;
+		}
+	}
+	char statsBuf[80];
+	snprintf(statsBuf, sizeof(statsBuf), "HP %d/%d   AC %d   DMG %d-%d", curHp, maxHp, ac, minD, maxD);
+	DrawString(out, statsBuf, { { panel.position.x + 12, panel.position.y + 256 }, { panel.size.width - 24, 16 } },
+	    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
 
 	static const char *kElemNames[3] = { "FIRE", "ICE", "LTNG" };
 	for (size_t i = 0; i < 3; ++i) {
@@ -943,10 +994,10 @@ void DrawSurvivalMercPanel(const Surface &out)
 		FillBox(out, er, selected ? 140 : 12);
 		StrokeBox(out, er, selected ? 195 : 170);
 		if (selected) {
-			DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 7 }, { er.size.width, 14 } },
+			DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 6 }, { er.size.width, 14 } },
 			    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
 		} else {
-			DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 7 }, { er.size.width, 14 } },
+			DrawString(out, kElemNames[i], { { er.position.x, er.position.y + 6 }, { er.size.width, 14 } },
 			    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
 		}
 	}
@@ -955,14 +1006,14 @@ void DrawSurvivalMercPanel(const Surface &out)
 		const Rectangle rr = GetMercReviveRect();
 		FillBox(out, rr, 140);
 		StrokeBox(out, rr, 195);
-		DrawString(out, "REVIVE (250g)", { { rr.position.x, rr.position.y + 7 }, { rr.size.width, 14 } },
+		DrawString(out, "REVIVE (250g)", { { rr.position.x, rr.position.y + 6 }, { rr.size.width, 14 } },
 		    { .flags = UiFlags::ColorWhitegold | UiFlags::AlignCenter });
 	}
 
 	const Rectangle cr = GetMercCloseRect();
 	FillBox(out, cr, 15);
 	StrokeBox(out, cr, 170);
-	DrawString(out, "CLOSE", { { cr.position.x, cr.position.y + 7 }, { cr.size.width, 14 } },
+	DrawString(out, "CLOSE", { { cr.position.x, cr.position.y + 6 }, { cr.size.width, 14 } },
 	    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
 }
 
@@ -986,7 +1037,6 @@ bool CheckSurvivalMercClick(Point mousePos)
 		return false;
 	}
 
-	// Check 4 equipment slots
 	for (size_t i = 0; i < 4; ++i) {
 		if (GetMercSlotRect(i).contains(mousePos) && MyPlayer != nullptr) {
 			const MercEquipSlot slot = static_cast<MercEquipSlot>(i);
@@ -1003,17 +1053,37 @@ bool CheckSurvivalMercClick(Point mousePos)
 					}
 					RecalculateMercCombatStats();
 				}
+			} else if (pcursinvitem >= INVITEM_INV_FIRST && pcursinvitem < INVITEM_INV_FIRST + InventoryGridCells) {
+				const int gridCell = pcursinvitem - INVITEM_INV_FIRST;
+				const int invVal = MyPlayer->InvGrid[gridCell];
+				if (invVal != 0) {
+					const int invIdx = std::abs(invVal) - 1;
+					if (invIdx >= 0 && invIdx < MyPlayer->_pNumInv && CanMercEquipInSlot(MyPlayer->InvList[invIdx], slot)) {
+						Item picked = MyPlayer->InvList[invIdx];
+						MyPlayer->RemoveInvItem(invIdx);
+						Item prev = equipped;
+						equipped = picked;
+						if (!prev.isEmpty() && !AutoPlaceItemInInventory(*MyPlayer, prev, false)) {
+							MyPlayer->HoldItem = prev;
+							NewCursor(MyPlayer->HoldItem);
+						}
+						RecalculateMercCombatStats();
+					}
+				}
 			} else if (!equipped.isEmpty()) {
-				MyPlayer->HoldItem = equipped;
-				equipped.clear();
-				NewCursor(MyPlayer->HoldItem);
+				if (AutoPlaceItemInInventory(*MyPlayer, equipped, false)) {
+					equipped.clear();
+				} else {
+					MyPlayer->HoldItem = equipped;
+					equipped.clear();
+					NewCursor(MyPlayer->HoldItem);
+				}
 				RecalculateMercCombatStats();
 			}
 			return true;
 		}
 	}
 
-	// Check 3 elemental skill buttons
 	for (size_t i = 0; i < 3; ++i) {
 		if (GetMercElementRect(i).contains(mousePos)) {
 			gSurvival.merc.element = static_cast<MercElement>(i);
