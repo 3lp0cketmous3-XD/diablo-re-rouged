@@ -550,6 +550,7 @@ void GolumAi(Monster &golem);
 void DeleteMonsterList();
 void RemoveEnemyReferences(const Player &player);
 void ProcessMonsters();
+void ProcessTownMercenary();
 void FreeMonsters();
 bool DirOK(const Monster &monster, Direction mdir);
 bool LineClearMissile(Point startPoint, Point endPoint);

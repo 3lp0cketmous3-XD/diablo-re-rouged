@@ -1,3 +1,4 @@
+#include "survival.h"
 /**
  * @file diablo.cpp
  *
@@ -1571,6 +1572,8 @@ void GameLogic()
 	} else {
 		gGameLogicStep = GameLogicStep::ProcessTowners;
 		ProcessTowners();
+		ProcessSurvivalTick();
+		ProcessTownMercenary();
 		gGameLogicStep = GameLogicStep::ProcessItemsTown;
 		ProcessItems();
 		gGameLogicStep = GameLogicStep::ProcessMissilesTown;

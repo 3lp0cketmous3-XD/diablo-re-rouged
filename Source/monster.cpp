@@ -4268,6 +4268,27 @@ void RemoveEnemyReferences(const Player &player)
 	}
 }
 
+void ProcessTownMercenary()
+{
+	if (MyPlayer == nullptr) {
+		return;
+	}
+	Monster *merc = FindGolemForPlayer(*MyPlayer);
+	if (merc == nullptr || merc->hitPoints <= 0) {
+		return;
+	}
+	merc->flags |= MFLAG_NO_ENEMY;
+	merc->flags &= ~MFLAG_TARGETS_MONSTER;
+	while (true) {
+		if ((merc->flags & MFLAG_SEARCH) == 0 || !AiPlanPath(*merc)) {
+			AiProc[static_cast<int8_t>(merc->ai)](*merc);
+		}
+		if (!UpdateModeStance(*merc)) {
+			break;
+		}
+	}
+}
+
 void ProcessMonsters()
 {
 	ProcessSurvivalTick();

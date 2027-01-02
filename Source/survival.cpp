@@ -247,7 +247,7 @@ void ProcessSurvivalTick()
 			}
 		}
 	}
-	if (leveltype != DTYPE_TOWN && gSurvival.enabled && (gSurvival.state != SurvivalState::Inactive && gSurvival.state != SurvivalState::GameOver) && gSurvival.merc.type != MercType::None && gSurvival.merc.alive) {
+	if (MyPlayer != nullptr && gSurvival.merc.type != MercType::None && gSurvival.merc.alive) {
 		SpawnMercForPlayer(*MyPlayer);
 	}
 	if (!gSurvival.enabled || gSurvival.state == SurvivalState::Inactive || gSurvival.state == SurvivalState::GameOver) {
@@ -640,6 +640,15 @@ void SpawnMercForPlayer(const Player &player)
 			return;
 		}
 	}
+	if (LevelMonsterTypeCount == 0) {
+		auto added = AddMonsterType(MT_GOLEM, PLACE_SPECIAL);
+		if (!added) {
+			return;
+		}
+		if (!InitMonsterGFX(LevelMonsterTypes[*added])) {
+			return;
+		}
+	}
 	const uint8_t effectiveLevel = static_cast<uint8_t>(std::clamp(gSurvival.merc.level, 1, 20));
 	static const Displacement offsets[] = {
 		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
@@ -677,10 +686,8 @@ bool HireMercenary(int playerId, MercType type)
 	if (gSurvival.merc.level < 1) {
 		gSurvival.merc.level = 1;
 	}
-	if (leveltype != DTYPE_TOWN) {
-		SpawnMercForPlayer(player);
-		UpdateMercSkills(player);
-	}
+	SpawnMercForPlayer(player);
+	UpdateMercSkills(player);
 	return true;
 }
 
@@ -699,9 +706,7 @@ bool ReviveMercenary(int playerId)
 		player._pGold = CalculateGold(player);
 	}
 	gSurvival.merc.alive = true;
-	if (leveltype != DTYPE_TOWN) {
-		SpawnMercForPlayer(player);
-	}
+	SpawnMercForPlayer(player);
 	return true;
 }
 
