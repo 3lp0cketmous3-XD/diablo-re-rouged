@@ -632,7 +632,13 @@ void SpawnMercForPlayer(const Player &player)
 	}
 	Monster *existing = FindGolemForPlayer(player);
 	if (existing != nullptr) {
-		return;
+		if (existing->hitPoints > 0 && existing->mode != MonsterMode::Death) {
+			return;
+		}
+		M_ClearSquares(*existing);
+		existing->position.tile = GolemHoldingCell;
+		existing->hitPoints = 0;
+		existing->mode = MonsterMode::Stand;
 	}
 	if (player.getId() < MAX_PLRS) {
 		const Monster &slot = Monsters[player.getId()];
@@ -706,6 +712,12 @@ bool ReviveMercenary(int playerId)
 		player._pGold = CalculateGold(player);
 	}
 	gSurvival.merc.alive = true;
+	if (playerId >= 0 && playerId < MAX_PLRS) {
+		M_ClearSquares(Monsters[playerId]);
+		Monsters[playerId].position.tile = GolemHoldingCell;
+		Monsters[playerId].hitPoints = 0;
+		Monsters[playerId].mode = MonsterMode::Stand;
+	}
 	SpawnMercForPlayer(player);
 	return true;
 }

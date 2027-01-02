@@ -879,6 +879,13 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 	mi = std::abs(mi) - 1;
 
 	if (leveltype == DTYPE_TOWN) {
+		if (static_cast<size_t>(mi) < MaxMonsters && MyPlayer != nullptr && FindGolemForPlayer(*MyPlayer) == &Monsters[mi]) {
+			const auto &monster = Monsters[mi];
+			if ((monster.flags & MFLAG_HIDDEN) == 0) {
+				DrawMercAsHero(out, targetBufferPosition, monster, lightTableIndex);
+			}
+			return;
+		}
 		auto &towner = Towners[mi];
 		const Point position = targetBufferPosition + towner.getRenderingOffset();
 		const ClxSprite sprite = towner.currentSprite();

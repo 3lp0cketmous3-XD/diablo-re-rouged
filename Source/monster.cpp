@@ -4020,6 +4020,9 @@ void MonsterDeath(Monster &monster, Direction md, bool sendmsg)
 	else
 		PlayEffect(monster, MonsterSound::Death);
 
+	if (MyPlayer != nullptr && FindGolemForPlayer(*MyPlayer) == &monster) {
+		gSurvival.merc.alive = false;
+	}
 	if (monster.mode != MonsterMode::Petrified) {
 		if (monster.type().type == MT_GOLEM)
 			md = Direction::South;
@@ -4049,9 +4052,6 @@ void StartMonsterDeath(Monster &monster, const Player &player, bool sendmsg)
 
 void KillGolem(Monster &golem)
 {
-	if (MyPlayer != nullptr && FindGolemForPlayer(*MyPlayer) == &golem) {
-		gSurvival.merc.alive = false;
-	}
 	delta_kill_monster(golem, golem.position.tile, *MyPlayer);
 	NetSendCmdLocParam1(false, CMD_MONSTDEATH, golem.position.tile, static_cast<uint16_t>(golem.getId()));
 	M_StartKill(golem, *MyPlayer);
@@ -4279,6 +4279,10 @@ void ProcessTownMercenary()
 	}
 	merc->flags |= MFLAG_NO_ENEMY;
 	merc->flags &= ~MFLAG_TARGETS_MONSTER;
+	merc->enemy = static_cast<uint8_t>(MyPlayer->getId());
+	merc->enemyPosition = MyPlayer->position.future;
+	merc->position.last = MyPlayer->position.future;
+	merc->activeForTicks = UINT8_MAX;
 	while (true) {
 		if ((merc->flags & MFLAG_SEARCH) == 0 || !AiPlanPath(*merc)) {
 			AiProc[static_cast<int8_t>(merc->ai)](*merc);
