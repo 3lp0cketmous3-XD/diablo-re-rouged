@@ -768,11 +768,11 @@ MercType sMercPaperdollType = MercType::None;
 std::optional<ClxSpriteList> GetMercPaperdollSpriteList(MercType type)
 {
 	if (!sMercPaperdollCels || sMercPaperdollType != type) {
-		const char *celPath = "data\\inv\\inv.cel";
+		const char *celPath = "data\\inv\\inv";
 		if (type == MercType::Ranger) {
-			celPath = "data\\inv\\inv_rog.cel";
+			celPath = "data\\inv\\inv_rog";
 		} else if (type == MercType::Acolyte) {
-			celPath = "data\\inv\\inv_sor.cel";
+			celPath = "data\\inv\\inv_sor";
 		}
 		sMercPaperdollCels = LoadCel(celPath, static_cast<uint16_t>(SidePanelSize.width));
 		sMercPaperdollType = type;
