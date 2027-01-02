@@ -215,7 +215,7 @@ void HandleTouchEvent(const SDL_Event &event)
 	HandleCharacterPanelInteraction(event);
 	HandleStashPanelInteraction(event);
 	if (invflag && IsFingerDown(event) && GetRightPanel().contains(MousePosition)) {
-		CheckInv(false);
+		CheckInvItem(false, false);
 	}
 }
 
