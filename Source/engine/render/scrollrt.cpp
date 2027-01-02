@@ -879,15 +879,6 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 	mi = std::abs(mi) - 1;
 
 	if (leveltype == DTYPE_TOWN) {
-		if (static_cast<size_t>(mi) < MaxMonsters && MyPlayer != nullptr && FindGolemForPlayer(*MyPlayer) == &Monsters[mi]) {
-			const auto &monster = Monsters[mi];
-			if (monster.position.tile == tilePosition || monster.position.future == tilePosition || monster.position.old == tilePosition) {
-				if ((monster.flags & MFLAG_HIDDEN) == 0) {
-					DrawMercAsHero(out, targetBufferPosition, monster, lightTableIndex);
-				}
-				return;
-			}
-		}
 		auto &towner = Towners[mi];
 		const Point position = targetBufferPosition + towner.getRenderingOffset();
 		const ClxSprite sprite = towner.currentSprite();
@@ -1046,6 +1037,13 @@ void DrawDungeon(const Surface &out, const Lightmap &lightmap, Point tilePositio
 				tempTilePosition += Opposite(monster->direction);
 			}
 			DrawMonsterHelper(out, tempTilePosition, tempTargetBufferPosition, lightTableIndex);
+		}
+	}
+
+	if (leveltype == DTYPE_TOWN && MyPlayer != nullptr) {
+		const Monster *merc = FindGolemForPlayer(*MyPlayer);
+		if (merc != nullptr && merc->hitPoints > 0 && (merc->flags & MFLAG_HIDDEN) == 0 && merc->position.tile == tilePosition) {
+			DrawMercAsHero(out, targetBufferPosition, *merc, lightTableIndex);
 		}
 	}
 
