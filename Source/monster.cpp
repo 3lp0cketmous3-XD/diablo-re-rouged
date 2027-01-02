@@ -4328,19 +4328,7 @@ void ProcessTownMercenary()
 		return;
 	}
 
-	// Never let the town merc claim dMonster == 1 (which belongs to Griswold / Towners[0])
-	if (InDungeonBounds(merc->position.tile) && dMonster[merc->position.tile.x][merc->position.tile.y] == 1) {
-		bool isGriswoldTile = false;
-		for (int i = 0; i < numtowners; i++) {
-			if (Towners[i].position == merc->position.tile) {
-				isGriswoldTile = true;
-				break;
-			}
-		}
-		if (!isGriswoldTile) {
-			dMonster[merc->position.tile.x][merc->position.tile.y] = 0;
-		}
-	}
+	static int townStepTicks = 0;
 
 	const GameLogicStep prevStep = gGameLogicStep;
 	gGameLogicStep = GameLogicStep::ProcessMonsters;
@@ -4349,18 +4337,7 @@ void ProcessTownMercenary()
 	const int dist = merc->position.tile.WalkingDistance(playerPos);
 
 	auto canTownStep = [](WorldTilePosition pos) -> bool {
-		if (!InDungeonBounds(pos) || IsTileSolid(pos) || dPlayer[pos.x][pos.y] != 0) {
-			return false;
-		}
-		if (dMonster[pos.x][pos.y] != 0) {
-			return false;
-		}
-		for (int i = 0; i < numtowners; i++) {
-			if (Towners[i].position.WalkingDistance(pos) <= 1) {
-				return false;
-			}
-		}
-		return true;
+		return InDungeonBounds(pos) && !IsTileSolid(pos) && dPlayer[pos.x][pos.y] == 0 && dMonster[pos.x][pos.y] == 0;
 	};
 
 	if (dist > 14) {
@@ -4371,53 +4348,20 @@ void ProcessTownMercenary()
 				merc->position.tile = candidate;
 				merc->position.future = candidate;
 				merc->position.old = candidate;
-				merc->position.offset = { 0, 0 };
 				merc->mode = MonsterMode::Stand;
+				townStepTicks = 0;
 				NewMonsterAnim(*merc, MonsterGraphic::Stand, merc->direction, AnimationDistributionFlags::None, -1);
 				break;
 			}
 		}
 	} else if (merc->isWalking()) {
-		// Advance smooth isometric pixel offset toward future tile (8 ticks per step)
-		merc->var4++;
-		const int totalTicks = 8;
-		const int tick = std::min<int>(merc->var4, totalTicks);
-		Displacement delta { 0, 0 };
-		switch (merc->direction) {
-		case Direction::South:
-			delta = { 0, TILE_HEIGHT };
-			break;
-		case Direction::North:
-			delta = { 0, -TILE_HEIGHT };
-			break;
-		case Direction::East:
-			delta = { TILE_WIDTH, 0 };
-			break;
-		case Direction::West:
-			delta = { -TILE_WIDTH, 0 };
-			break;
-		case Direction::SouthEast:
-			delta = { TILE_WIDTH / 2, TILE_HEIGHT / 2 };
-			break;
-		case Direction::SouthWest:
-			delta = { -TILE_WIDTH / 2, TILE_HEIGHT / 2 };
-			break;
-		case Direction::NorthEast:
-			delta = { TILE_WIDTH / 2, -TILE_HEIGHT / 2 };
-			break;
-		case Direction::NorthWest:
-			delta = { -TILE_WIDTH / 2, -TILE_HEIGHT / 2 };
-			break;
-		case Direction::NoDirection:
-			break;
-		}
-		merc->position.offset = { (delta.deltaX * tick) / totalTicks, (delta.deltaY * tick) / totalTicks };
-		if (tick >= totalTicks) {
+		townStepTicks++;
+		merc->animInfo.processAnimation();
+		if (townStepTicks >= 8) {
 			merc->position.tile = merc->position.future;
 			merc->position.old = merc->position.tile;
-			merc->position.offset = { 0, 0 };
 			merc->mode = MonsterMode::Stand;
-			merc->var4 = 0;
+			townStepTicks = 0;
 			NewMonsterAnim(*merc, MonsterGraphic::Stand, merc->direction, AnimationDistributionFlags::None, -1);
 		}
 	} else if (dist > 2) {
@@ -4429,9 +4373,8 @@ void ProcessTownMercenary()
 				merc->direction = candidateDir;
 				merc->position.old = merc->position.tile;
 				merc->position.future = nextPos;
-				merc->position.offset = { 0, 0 };
 				merc->mode = MonsterMode::MoveSouthwards;
-				merc->var4 = 0;
+				townStepTicks = 0;
 				NewMonsterAnim(*merc, MonsterGraphic::Walk, candidateDir, AnimationDistributionFlags::None, -1);
 				break;
 			}
