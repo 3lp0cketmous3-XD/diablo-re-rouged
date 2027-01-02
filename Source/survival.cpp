@@ -637,7 +637,7 @@ void SpawnMercForPlayer(const Player &player)
 		}
 		M_ClearSquares(*existing);
 		existing->position.tile = GolemHoldingCell;
-		existing->hitPoints = 0;
+		existing->hitPoints = {};
 		existing->mode = MonsterMode::Stand;
 	}
 	if (player.getId() < MAX_PLRS) {
@@ -715,7 +715,7 @@ bool ReviveMercenary(int playerId)
 	if (playerId >= 0 && playerId < MAX_PLRS) {
 		M_ClearSquares(Monsters[playerId]);
 		Monsters[playerId].position.tile = GolemHoldingCell;
-		Monsters[playerId].hitPoints = 0;
+		Monsters[playerId].hitPoints = {};
 		Monsters[playerId].mode = MonsterMode::Stand;
 	}
 	SpawnMercForPlayer(player);
