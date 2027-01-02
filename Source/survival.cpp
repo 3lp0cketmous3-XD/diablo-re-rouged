@@ -765,7 +765,7 @@ bool CanMercEquipInSlot(const Item &item, MercEquipSlot slot)
 OptionalOwnedClxSpriteList sMercPaperdollCels;
 MercType sMercPaperdollType = MercType::None;
 
-const ClxSpriteList *GetMercPaperdollSpriteList(MercType type)
+std::optional<ClxSpriteList> GetMercPaperdollSpriteList(MercType type)
 {
 	if (!sMercPaperdollCels || sMercPaperdollType != type) {
 		const char *celPath = "data\\inv\\inv.cel";
@@ -777,7 +777,10 @@ const ClxSpriteList *GetMercPaperdollSpriteList(MercType type)
 		sMercPaperdollCels = LoadCel(celPath, static_cast<uint16_t>(SidePanelSize.width));
 		sMercPaperdollType = type;
 	}
-	return sMercPaperdollCels ? &(*sMercPaperdollCels) : nullptr;
+	if (!sMercPaperdollCels) {
+		return std::nullopt;
+	}
+	return ClxSpriteList(*sMercPaperdollCels);
 }
 
 Rectangle GetMercSlotRect(size_t idx)
@@ -929,8 +932,8 @@ void DrawSurvivalMercPanel(const Surface &out)
 	const Rectangle panel = GetLeftPanel();
 	FillBox(out, panel, 0);
 
-	const ClxSpriteList *paperdoll = GetMercPaperdollSpriteList(gSurvival.merc.type);
-	if (paperdoll != nullptr) {
+	const std::optional<ClxSpriteList> paperdoll = GetMercPaperdollSpriteList(gSurvival.merc.type);
+	if (paperdoll) {
 		ClxDraw(out, { panel.position.x, panel.position.y + 351 }, (*paperdoll)[0]);
 	}
 
