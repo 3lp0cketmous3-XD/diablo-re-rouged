@@ -507,6 +507,16 @@ static bool DrawMercAsHero(const Surface &out, Point targetBufferPosition, const
 	const size_t safeFrame = static_cast<size_t>(std::max<int>(0, monster.animInfo.currentFrame));
 	const ClxSprite sprite = list[safeFrame % frameCount];
 	Point drawPos = targetBufferPosition;
+	if (leveltype == DTYPE_TOWN && monster.isWalking() && monster.position.tile != monster.position.future) {
+		const int dx = monster.position.future.x - monster.position.tile.x;
+		const int dy = monster.position.future.y - monster.position.tile.y;
+		const int isoX = (dx - dy) * (TILE_WIDTH / 2);
+		const int isoY = (dx + dy) * (TILE_HEIGHT / 2);
+		const int totalFrames = std::max<int>(1, monster.animInfo.numberOfFrames);
+		const int curFrame = std::clamp<int>(monster.animInfo.currentFrame, 0, totalFrames);
+		drawPos.x += (isoX * curFrame) / totalFrames;
+		drawPos.y += (isoY * curFrame) / totalFrames;
+	}
 	drawPos.x -= (static_cast<int>(sprite.width()) - 96) / 2;
 	ClxDrawLight(out, drawPos, sprite, std::max(lightTableIndex - 5, 0));
 	return true;

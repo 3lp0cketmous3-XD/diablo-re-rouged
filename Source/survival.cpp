@@ -670,6 +670,14 @@ void SpawnMercForPlayer(const Player &player)
 	if (merc == nullptr) {
 		return;
 	}
+	if (leveltype == DTYPE_TOWN) {
+		if (InDungeonBounds(merc->position.tile) && dMonster[merc->position.tile.x][merc->position.tile.y] == 1) {
+			dMonster[merc->position.tile.x][merc->position.tile.y] = 0;
+		}
+		if (InDungeonBounds(merc->position.future) && dMonster[merc->position.future.x][merc->position.future.y] == 1) {
+			dMonster[merc->position.future.x][merc->position.future.y] = 0;
+		}
+	}
 	RecalculateMercCombatStats();
 }
 
