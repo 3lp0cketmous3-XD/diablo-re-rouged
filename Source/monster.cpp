@@ -4327,20 +4327,46 @@ void ProcessTownMercenary()
 	if (merc == nullptr || merc->hitPoints <= 0) {
 		return;
 	}
-	merc->flags |= MFLAG_NO_ENEMY;
-	merc->flags &= ~MFLAG_TARGETS_MONSTER;
-	merc->enemy = static_cast<uint8_t>(MyPlayer->getId());
-	merc->enemyPosition = MyPlayer->position.future;
-	merc->position.last = MyPlayer->position.future;
-	merc->activeForTicks = UINT8_MAX;
-	while (true) {
-		if ((merc->flags & MFLAG_SEARCH) == 0 || !AiPlanPath(*merc)) {
-			AiProc[static_cast<int8_t>(merc->ai)](*merc);
+	const GameLogicStep prevStep = gGameLogicStep;
+	gGameLogicStep = GameLogicStep::ProcessMonsters;
+
+	const WorldTilePosition playerPos = MyPlayer->position.future;
+	const int dist = merc->position.tile.WalkingDistance(playerPos);
+
+	auto canTownStep = [](WorldTilePosition pos) -> bool {
+		return InDungeonBounds(pos) && !IsTileSolid(pos) && dMonster[pos.x][pos.y] == 0 && dPlayer[pos.x][pos.y] == 0;
+	};
+
+	if (dist > 14) {
+		Direction dir = Direction::South;
+		for (int step = 0; step < 8; ++step, dir = Right(dir)) {
+			const WorldTilePosition candidate = playerPos + dir;
+			if (canTownStep(candidate)) {
+				M_ClearSquares(*merc);
+				merc->position.tile = candidate;
+				merc->position.future = candidate;
+				merc->position.old = candidate;
+				merc->occupyTile(candidate, true);
+				merc->mode = MonsterMode::Stand;
+				break;
+			}
 		}
-		if (!UpdateModeStance(*merc)) {
-			break;
+	} else if (!merc->isWalking() && dist > 2) {
+		Direction dir = GetDirection(merc->position.tile, playerPos);
+		Direction dirs[5] = { dir, Left(dir), Right(dir), Left(Left(dir)), Right(Right(dir)) };
+		for (Direction candidateDir : dirs) {
+			const WorldTilePosition nextPos = merc->position.tile + candidateDir;
+			if (canTownStep(nextPos)) {
+				WalkInDirection(*merc, candidateDir);
+				break;
+			}
 		}
 	}
+
+	while (UpdateModeStance(*merc)) {
+	}
+
+	gGameLogicStep = prevStep;
 }
 
 void ProcessMonsters()

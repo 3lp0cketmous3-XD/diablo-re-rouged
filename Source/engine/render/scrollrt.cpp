@@ -881,10 +881,12 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 	if (leveltype == DTYPE_TOWN) {
 		if (static_cast<size_t>(mi) < MaxMonsters && MyPlayer != nullptr && FindGolemForPlayer(*MyPlayer) == &Monsters[mi]) {
 			const auto &monster = Monsters[mi];
-			if ((monster.flags & MFLAG_HIDDEN) == 0) {
-				DrawMercAsHero(out, targetBufferPosition, monster, lightTableIndex);
+			if (monster.position.tile == tilePosition || monster.position.future == tilePosition || monster.position.old == tilePosition) {
+				if ((monster.flags & MFLAG_HIDDEN) == 0) {
+					DrawMercAsHero(out, targetBufferPosition, monster, lightTableIndex);
+				}
+				return;
 			}
-			return;
 		}
 		auto &towner = Towners[mi];
 		const Point position = targetBufferPosition + towner.getRenderingOffset();
