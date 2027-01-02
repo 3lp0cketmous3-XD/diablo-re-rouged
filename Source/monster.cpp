@@ -715,8 +715,14 @@ void UpdateEnemy(Monster &monster)
 			continue;
 		if (otherMonster.talkMsg != TEXT_NONE && M_Talker(otherMonster))
 			continue;
-		if (isPlayerMinion && otherMonster.isPlayerMinion()) // prevent golems from fighting each other
-			continue;
+		if (isPlayerMinion) {
+			if (otherMonster.isPlayerMinion()) // prevent golems from fighting each other
+				continue;
+			if (monster.goalVar3 < MAX_PLRS && Players[monster.goalVar3].plractive) {
+				if (Players[monster.goalVar3].position.tile.WalkingDistance(otherMonster.position.tile) > 9)
+					continue;
+			}
+		}
 
 		const int dist = otherMonster.position.tile.WalkingDistance(position);
 		if (((monster.flags & MFLAG_GOLEM) == 0
@@ -4178,6 +4184,35 @@ void GolumAi(Monster &golem)
 		return;
 	}
 
+	if (golem.goalVar3 < MAX_PLRS && Players[golem.goalVar3].plractive) {
+		const Player &owner = Players[golem.goalVar3];
+		const WorldTilePosition ownerPos = owner.position.future;
+		const int ownerDist = golem.position.tile.WalkingDistance(ownerPos);
+		if (ownerDist > 18) {
+			for (Direction dir : enum_values<Direction>()) {
+				const WorldTilePosition candidate = ownerPos + dir;
+				if (InDungeonBounds(candidate) && !IsTileSolid(candidate) && dMonster[candidate.x][candidate.y] == 0 && dPlayer[candidate.x][candidate.y] == 0) {
+					M_ClearSquares(golem);
+					golem.position.tile = candidate;
+					golem.position.future = candidate;
+					golem.position.old = candidate;
+					golem.occupyTile(candidate, true);
+					golem.flags &= ~MFLAG_TARGETS_MONSTER;
+					golem.flags |= MFLAG_NO_ENEMY;
+					return;
+				}
+			}
+		} else if (ownerDist > 11) {
+			golem.flags &= ~MFLAG_TARGETS_MONSTER;
+			golem.flags |= MFLAG_NO_ENEMY;
+			Direction dir = GetDirection(golem.position.tile, ownerPos);
+			if (!Walk(golem, dir)) {
+				Walk(golem, Left(dir)) || Walk(golem, Right(dir));
+			}
+			return;
+		}
+	}
+
 	if ((golem.flags & MFLAG_TARGETS_MONSTER) == 0)
 		UpdateEnemy(golem);
 
@@ -4212,6 +4247,20 @@ void GolumAi(Monster &golem)
 		}
 		if (AiPlanPath(golem))
 			return;
+	}
+
+	if (golem.goalVar3 < MAX_PLRS && Players[golem.goalVar3].plractive) {
+		const WorldTilePosition ownerPos = Players[golem.goalVar3].position.future;
+		const int ownerDist = golem.position.tile.WalkingDistance(ownerPos);
+		if (ownerDist > 2) {
+			Direction dir = GetDirection(golem.position.tile, ownerPos);
+			if (Walk(golem, dir) || Walk(golem, Left(dir)) || Walk(golem, Right(dir)) || Walk(golem, Left(Left(dir))) || Walk(golem, Right(Right(dir)))) {
+				return;
+			}
+		} else {
+			golem.direction = GetDirection(golem.position.tile, ownerPos);
+			return;
+		}
 	}
 
 	golem.pathCount++;
