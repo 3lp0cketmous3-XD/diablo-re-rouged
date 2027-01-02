@@ -96,6 +96,7 @@ Item &GetMercGearItem(MercEquipSlot slot);
 void RecalculateMercCombatStats();
 void DrawSurvivalMercHud(const Surface &out);
 void DrawSurvivalMercPanel(const Surface &out);
+bool IsSurvivalMercPanelOpen();
 bool CheckSurvivalMercClick(Point mousePos);
 
 } // namespace devilution

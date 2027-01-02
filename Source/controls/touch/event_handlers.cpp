@@ -76,7 +76,7 @@ void SimulateMouseMovement(const SDL_Event &event)
 	const bool isInMainPanel = GetMainPanel().contains(position);
 	const bool isInLeftPanel = GetLeftPanel().contains(position);
 	const bool isInRightPanel = GetRightPanel().contains(position);
-	if (IsStashOpen) {
+	if (IsStashOpen || IsSurvivalMercPanelOpen()) {
 		if (!SpellSelectFlag && !isInMainPanel && !isInLeftPanel && !isInRightPanel)
 			return;
 	} else if (invflag) {
@@ -197,7 +197,7 @@ void HandleTouchEvent(const SDL_Event &event)
 
 	SimulateMouseMovement(event);
 
-	if (IsFingerDown(event) && CheckSurvivalMercClick(MousePosition)) {
+	if ((IsFingerDown(event) || (IsFingerUp(event) && IsSurvivalMercPanelOpen() && GetLeftPanel().contains(MousePosition))) && CheckSurvivalMercClick(MousePosition)) {
 		return;
 	}
 

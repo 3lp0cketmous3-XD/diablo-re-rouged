@@ -1020,6 +1020,11 @@ void DrawSurvivalMercPanel(const Surface &out)
 	    { .flags = UiFlags::ColorWhite | UiFlags::AlignCenter });
 }
 
+bool IsSurvivalMercPanelOpen()
+{
+	return gSurvival.merc.type != MercType::None && gSurvival.merc.panelOpen;
+}
+
 bool CheckSurvivalMercClick(Point mousePos)
 {
 	if (gSurvival.merc.type == MercType::None) {

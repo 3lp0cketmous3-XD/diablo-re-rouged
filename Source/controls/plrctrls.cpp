@@ -1,3 +1,4 @@
+#include "survival.h"
 #include "controls/plrctrls.h"
 
 #include <algorithm>
@@ -2556,6 +2557,10 @@ void PerformSecondaryAction()
 				CheckVisualStorePaste(MousePosition);
 			} else if (pcursinvitem >= INVITEM_INV_FIRST && pcursinvitem <= INVITEM_INV_LAST) {
 				SellItemToVisualStore(pcursinvitem - INVITEM_INV_FIRST);
+			}
+		} else if (IsSurvivalMercPanelOpen()) {
+			if (!myPlayer.HoldItem.isEmpty() && GetLeftPanel().contains(MousePosition)) {
+				CheckSurvivalMercClick(MousePosition);
 			}
 		} else {
 			CtrlUseInvItem();
