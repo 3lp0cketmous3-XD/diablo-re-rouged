@@ -4189,7 +4189,8 @@ void GolumAi(Monster &golem)
 		const WorldTilePosition ownerPos = owner.position.future;
 		const int ownerDist = golem.position.tile.WalkingDistance(ownerPos);
 		if (ownerDist > 18) {
-			for (Direction dir : enum_values<Direction>()) {
+			Direction dir = Direction::South;
+			for (int step = 0; step < 8; ++step, dir = Right(dir)) {
 				const WorldTilePosition candidate = ownerPos + dir;
 				if (InDungeonBounds(candidate) && !IsTileSolid(candidate) && dMonster[candidate.x][candidate.y] == 0 && dPlayer[candidate.x][candidate.y] == 0) {
 					M_ClearSquares(golem);
